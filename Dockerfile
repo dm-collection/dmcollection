@@ -15,7 +15,7 @@ COPY --from=ui-builder /app/build/ server/src/main/resources/static/
 COPY server/src/ server/src/
 RUN ./mvnw -B package -DskipTests -pl server
 
-FROM gcr.io/distroless/java25-debian13:nonroot@sha256:6f372d8e28092f93b3227ba3f530d3cf7d67422569b24a35543a14fcbb9749e5
+FROM gcr.io/distroless/java25-debian13:nonroot@sha256:e454818818bd9011922d3f4c2636f824b1cd1f0b0a969ceef92e299d1e82c34b
 ARG APP_USER_HOME=/home/nonroot
 WORKDIR ${APP_USER_HOME}
 ENV JDK_JAVA_OPTIONS="-XX:+UseCompactObjectHeaders"
