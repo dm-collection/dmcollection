@@ -393,8 +393,8 @@ public class TestFixtureBuilder {
           : this.cardSides.getFirst().power.value;
     }
 
-    private short sortPowerModifier() {
-      return (short) this.cardSides.getFirst().power.modifier.ordinal();
+    private int sortPowerModifier() {
+      return this.cardSides.getFirst().power.modifier.ordinal();
     }
 
     private List<Set<Civilization>> sideCivs() {

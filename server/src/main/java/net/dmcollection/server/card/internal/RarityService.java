@@ -37,9 +37,9 @@ public class RarityService {
             r -> {
               try {
                 RarityCode code = RarityCode.valueOf(r.get(RARITY.NAME));
-                Short sortOrder = r.get(RARITY.SORT_ORDER);
+                int sortOrder = r.get(RARITY.SORT_ORDER);
                 loaded.add(new Rarity(code, sortOrder, r.get(RARITY.DESCRIPTION)));
-                orders.put(code, sortOrder.intValue());
+                orders.put(code, sortOrder);
               } catch (IllegalArgumentException _) {
                 log.error(
                     "Unable to create rarity {} {} {}",

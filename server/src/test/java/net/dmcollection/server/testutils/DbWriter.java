@@ -85,7 +85,7 @@ public class DbWriter {
   public int upsertSet(
       String setCode, String name, LocalDate release, String productType, Integer groupId) {
     var table = CARD_SET;
-    short typeId = upsertProductType(productType);
+    int typeId = upsertProductType(productType);
     var cardSet =
         new CardSetRecord()
             .setCode(setCode)
@@ -105,9 +105,9 @@ public class DbWriter {
     return id;
   }
 
-  public short upsertRace(String race) {
+  public int upsertRace(String race) {
     var r = RACE;
-    Short id =
+    Integer id =
         db.insertInto(r)
             .set(r.NAME, race)
             .onConflict(r.NAME)
@@ -119,9 +119,9 @@ public class DbWriter {
     return id;
   }
 
-  private short upsertCardType(String cardType) {
+  private int upsertCardType(String cardType) {
     var ct = CARD_TYPE;
-    Short id =
+    Integer id =
         db.insertInto(ct)
             .set(ct.NAME, cardType)
             .onConflict(ct.NAME)
@@ -134,9 +134,9 @@ public class DbWriter {
   }
 
   private void addTypeToSide(String cardType, int cardSideId, int position) {
-    short typeId = upsertCardType(cardType);
+    int typeId = upsertCardType(cardType);
     var rel = new CardSideCardTypeRecord();
-    rel.setCardSideId(cardSideId).setCardTypeId(typeId).setPosition((short) position);
+    rel.setCardSideId(cardSideId).setCardTypeId(typeId).setPosition(position);
     var table = CARD_SIDE_CARD_TYPE;
     db.insertInto(table)
         .set(rel)
@@ -147,9 +147,9 @@ public class DbWriter {
   }
 
   private void addRaceToSide(String race, int cardSideId, int position) {
-    short raceId = upsertRace(race);
+    int raceId = upsertRace(race);
     var rel = new CardSideRaceRecord();
-    rel.setCardSideId(cardSideId).setRaceId(raceId).setPosition((short) position);
+    rel.setCardSideId(cardSideId).setRaceId(raceId).setPosition(position);
     db.insertInto(CARD_SIDE_RACE)
         .set(rel)
         .onConflict(CARD_SIDE_RACE.RACE_ID, CARD_SIDE_RACE.CARD_SIDE_ID)
@@ -177,8 +177,8 @@ public class DbWriter {
         new PrintingSideAbilityRecord()
             .setPrintingSideId(printingSideId)
             .setAbilityId(id)
-            .setPosition((short) position)
-            .setIndentLevel((short) indent);
+            .setPosition(position)
+            .setIndentLevel(indent);
     db.insertInto(table)
         .set(sideAbility)
         .onConflict(table.PRINTING_SIDE_ID, table.POSITION)
@@ -187,11 +187,11 @@ public class DbWriter {
         .execute();
   }
 
-  public short upsertProductType(String typeName) {
+  public int upsertProductType(String typeName) {
     ProductTypeRecord productType = new ProductTypeRecord();
     productType.setName(typeName);
     var pt = PRODUCT_TYPE;
-    Short id =
+    Integer id =
         db.insertInto(pt)
             .set(productType)
             .onConflict(pt.NAME)
@@ -203,20 +203,20 @@ public class DbWriter {
     return id;
   }
 
-  private short upsertRarity(RarityCode rarityCode) {
+  private int upsertRarity(RarityCode rarityCode) {
     if (rarityCode == RarityCode.NONE) {
       throw new IllegalArgumentException("NONE rarity should be null");
     }
     var r = RARITY;
-    Short existing = db.select(r.ID).from(r).where(r.NAME.eq(rarityCode.name())).fetchOne(r.ID);
+    Integer existing = db.select(r.ID).from(r).where(r.NAME.eq(rarityCode.name())).fetchOne(r.ID);
     if (existing != null) return existing;
     RarityRecord rarity = new RarityRecord();
     rarity
         .setName(rarityCode.toString())
-        .setSortOrder((short) rarityCode.ordinal())
+        .setSortOrder(rarityCode.ordinal())
         .setDescription(rarity.toString());
 
-    Short id = db.insertInto(r).set(rarity).returningResult(r.ID).fetchOne(r.ID);
+    Integer id = db.insertInto(r).set(rarity).returningResult(r.ID).fetchOne(r.ID);
     assertThat(id).isNotNull();
     return id;
   }
@@ -239,7 +239,7 @@ public class DbWriter {
   public int upsertPrinting(
       int cardId, int setId, String officialId, String idText, RarityCode rarity) {
     var table = PRINTING;
-    Short rarityId = rarity == null || rarity == RarityCode.NONE ? null : upsertRarity(rarity);
+    Integer rarityId = rarity == null || rarity == RarityCode.NONE ? null : upsertRarity(rarity);
     var printing =
         new PrintingRecord()
             .setCardId(cardId)
@@ -292,7 +292,7 @@ public class DbWriter {
       List<String> cardTypes,
       CardTypeResolver cardTypeResolver,
       List<String> races) {
-    Short[] civIds = civsWithoutZero(civs);
+    Integer[] civIds = civsWithoutZero(civs);
     var side = new CardSideRecord();
     if (cost == null) {
       cost = new TestFixtureBuilder.Cost();
@@ -301,7 +301,7 @@ public class DbWriter {
       power = new TestFixtureBuilder.Power();
     }
     side.setCardId(cardId)
-        .setSideOrder((short) position)
+        .setSideOrder(position)
         .setName(name)
         .setNameReading(nameReading)
         .setNameRuby(nameRubyJson != null ? JSONB.valueOf(nameRubyJson) : null)
@@ -382,7 +382,7 @@ public class DbWriter {
       boolean twinpact,
       Integer sortCost,
       Integer sortPower,
-      short sortPowerModifier,
+      int sortPowerModifier,
       Collection<? extends Collection<Civilization>> sideCivs,
       String zone) {
     var sortCivilization =
@@ -423,12 +423,12 @@ public class DbWriter {
     return sideOnlyZero;
   }
 
-  private Short[] civsWithoutZero(Collection<Civilization> civs) {
+  private Integer[] civsWithoutZero(Collection<Civilization> civs) {
     return civs.stream()
         .filter(c -> c != Civilization.ZERO)
-        .map(c -> (short) c.ordinal())
+        .map(Civilization::ordinal)
         .distinct()
         .sorted()
-        .toArray(Short[]::new);
+        .toArray(Integer[]::new);
   }
 }

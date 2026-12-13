@@ -96,9 +96,9 @@ public class CardQueryService {
       return new SearchResult(Page.empty(), 0);
     }
     log.debug("Searching with filter: {}", filter);
-    Short raritySortOrder = null;
+    Integer raritySortOrder = null;
     if (filter.rarityFilter() != null) {
-      raritySortOrder = (short) rarityService.getOrder(filter.rarityFilter().rarityCode());
+      raritySortOrder = rarityService.getOrder(filter.rarityFilter().rarityCode());
     }
     CardTypeResolver.IncludedExcluded cardTypeIds = null;
     if (filter.cardType() != null) {
@@ -192,7 +192,7 @@ public class CardQueryService {
                         cardAggregates.field(CARD_RELEASE_AGG, LocalDate.class),
                         cardAggregates.field(CARD_UPDATED_AGG, LocalDate.class),
                         cardAggregates.field(CARD_COPIES_AGG, Long.class),
-                        cardAggregates.field(CARD_RARITY_AGG, Short.class))
+                        cardAggregates.field(CARD_RARITY_AGG, Integer.class))
                     .from(CARD)
                     .join(cardAggregates)
                     .on(cardAggregates.field(PRINTING.CARD_ID).eq(CARD.ID))
@@ -314,7 +314,7 @@ public class CardQueryService {
     return fields;
   }
 
-  private static Condition printingCondition(SearchFilter filter, Short raritySortOrder) {
+  private static Condition printingCondition(SearchFilter filter, Integer raritySortOrder) {
     Condition result = noCondition();
     if (filter.setId() != null) {
       result = result.and(PRINTING.SET_ID.eq(filter.setId()));
@@ -431,9 +431,9 @@ public class CardQueryService {
                     .and(RACE.NAME.containsIgnoreCase(filter.raceSearch()))));
   }
 
-  private static Condition rarityCondition(short sortOrder, SearchFilter.Range range) {
+  private static Condition rarityCondition(int sortOrder, SearchFilter.Range range) {
 
-    Field<Short> effectiveSortOrder = coalesce(RARITY.SORT_ORDER, (short) 0);
+    Field<Integer> effectiveSortOrder = coalesce(RARITY.SORT_ORDER, 0);
 
     return switch (range) {
       case EQ -> effectiveSortOrder.eq(sortOrder);

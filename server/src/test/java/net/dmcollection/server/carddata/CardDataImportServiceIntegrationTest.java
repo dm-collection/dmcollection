@@ -80,7 +80,7 @@ class CardDataImportServiceIntegrationTest extends IntegrationTestBase {
     assertThat(card.getSortCost()).isEqualTo(6);
     assertThat(card.getSortPower()).isEqualTo(9000);
     assertThat(card.getDeckZone()).isEqualTo("main");
-    assertThat(card.getSortCivilization()).containsExactly((short) 1);
+    assertThat(card.getSortCivilization()).containsExactly(1);
 
     var sides =
         dsl.selectFrom(CARD_SIDE)
@@ -89,7 +89,7 @@ class CardDataImportServiceIntegrationTest extends IntegrationTestBase {
             .fetch();
     assertThat(sides).hasSize(1);
     assertThat(sides.getFirst().getName()).isEqualTo("天空の守護者グラン・ギューレ");
-    assertThat(sides.getFirst().getCivilizationIds()).containsExactly((short) 1);
+    assertThat(sides.getFirst().getCivilizationIds()).containsExactly(1);
 
     // Verify card types
     var types =
@@ -102,7 +102,7 @@ class CardDataImportServiceIntegrationTest extends IntegrationTestBase {
     var civGroups =
         dsl.selectFrom(CARD_CIV_GROUP).where(CARD_CIV_GROUP.CARD_ID.eq(card.getId())).fetch();
     assertThat(civGroups).hasSize(1);
-    assertThat(civGroups.getFirst().getCivilizationIds()).containsExactly((short) 1);
+    assertThat(civGroups.getFirst().getCivilizationIds()).containsExactly(1);
     assertThat(civGroups.getFirst().getIncludesColorlessSide()).isFalse();
   }
 
@@ -168,7 +168,7 @@ class CardDataImportServiceIntegrationTest extends IntegrationTestBase {
     var civGroups =
         dsl.selectFrom(CARD_CIV_GROUP).where(CARD_CIV_GROUP.CARD_ID.eq(card.getId())).fetch();
     assertThat(civGroups).hasSize(1);
-    assertThat(civGroups.getFirst().getCivilizationIds()).containsExactly((short) 5);
+    assertThat(civGroups.getFirst().getCivilizationIds()).containsExactly(5);
   }
 
   @Test
@@ -207,7 +207,7 @@ class CardDataImportServiceIntegrationTest extends IntegrationTestBase {
             .fetch();
     assertThat(abilities).hasSize(2);
     assertThat(abilities.getFirst().getPosition()).isZero();
-    assertThat(abilities.get(1).getPosition()).isEqualTo((short) 1);
+    assertThat(abilities.get(1).getPosition()).isEqualTo(1);
   }
 
   @Test
@@ -519,13 +519,13 @@ class CardDataImportServiceIntegrationTest extends IntegrationTestBase {
       int oldSideId =
           dsl.insertInto(CARD_SIDE)
               .columns(CARD_SIDE.CARD_ID, CARD_SIDE.SIDE_ORDER, CARD_SIDE.NAME)
-              .values(oldCardId, (short) 0, "__old_side__")
+              .values(oldCardId, 0, "__old_side__")
               .returning(CARD_SIDE.ID)
               .fetchOne(CARD_SIDE.ID);
       int survivorSideId =
           dsl.insertInto(CARD_SIDE)
               .columns(CARD_SIDE.CARD_ID, CARD_SIDE.SIDE_ORDER, CARD_SIDE.NAME)
-              .values(survivorCardId, (short) 0, "__survivor_side__")
+              .values(survivorCardId, 0, "__survivor_side__")
               .returning(CARD_SIDE.ID)
               .fetchOne(CARD_SIDE.ID);
 
