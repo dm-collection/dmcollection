@@ -150,7 +150,8 @@ class RedirectApplier {
     return db.select(id, cardId).from(stage.table()).fetchMap(id, cardId);
   }
 
-  private void mergeCard(int oldCardId, int survivorCardId) {
+  /** Moves the user data of card {@code oldCardId} to {@code survivorCardId}. */
+  void mergeCard(int oldCardId, int survivorCardId) {
     // card_private_tag (PK: card_id, private_tag_id)
     db.deleteFrom(CARD_PRIVATE_TAG)
         .where(CARD_PRIVATE_TAG.CARD_ID.eq(oldCardId))
@@ -247,7 +248,7 @@ class RedirectApplier {
    * Re-points the quantity-bearing rows matching {@code match} to {@code newValues}. A row whose
    * new unique key is already taken by another row adds its quantity to that row and is deleted.
    */
-  private <R extends Record> void mergeQuantityEntries(
+  <R extends Record> void mergeQuantityEntries(
       Table<R> table,
       TableField<R, Integer> idField,
       TableField<R, Integer> quantityField,

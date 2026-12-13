@@ -40,6 +40,8 @@ import tools.jackson.databind.node.ArrayNode;
  * <ol>
  *   <li>skip if the file's sha256 equals the last import's
  *   <li>stage every table of the file in a temp table ({@link DatasetStager})
+ *   <li>on the first import into a database with pre-v3 card data: adopt the dataset ids ({@link
+ *       LegacyIdAdoption})
  *   <li>insert and update rows from the stages ({@link TableMerger#upsert})
  *   <li>move user data from redirected cards/printings to their successors ({@link
  *       RedirectApplier})
@@ -61,18 +63,21 @@ public class CardDataImportService {
   private final DatasetStager stager;
   private final TableMerger tableMerger;
   private final RedirectApplier redirectApplier;
+  private final LegacyIdAdoption legacyIdAdoption;
 
   public CardDataImportService(
       DSLContext dsl,
       JsonMapper jsonMapper,
       DatasetStager stager,
       TableMerger tableMerger,
-      RedirectApplier redirectApplier) {
+      RedirectApplier redirectApplier,
+      LegacyIdAdoption legacyIdAdoption) {
     this.dsl = dsl;
     this.jsonMapper = jsonMapper;
     this.stager = stager;
     this.tableMerger = tableMerger;
     this.redirectApplier = redirectApplier;
+    this.legacyIdAdoption = legacyIdAdoption;
   }
 
   @Transactional
@@ -88,12 +93,8 @@ public class CardDataImportService {
       log.info("Card data {} was already imported (sha256 {}), skipping", cardDataFile, sha256);
       return ImportResult.skippedImport();
     }
-    if (lastSha256 == null && dsl.fetchExists(CARD)) {
-      // Ids in card_data predate the v3 dataset and can't be matched by id.
-      throw new CardDataImportException(
-          "card_data holds cards that were not imported from a v3 dataset: "
-              + "the legacy ids must be adopted before the first v3 import");
-    }
+    // Ids in card_data predate the v3 dataset and can't be matched by id.
+    boolean adoptLegacyIds = lastSha256 == null && dsl.fetchExists(CARD);
 
     StagedDataset dataset = stager.stage(cardDataFile);
     log.info(
@@ -104,7 +105,14 @@ public class CardDataImportService {
 
     Map<String, TableChanges> changes = new LinkedHashMap<>();
     dsl.execute("SET CONSTRAINTS ALL DEFERRED");
+    if (adoptLegacyIds) {
+      log.info("card_data holds pre-v3 ids: adopting the ids of the card data");
+      legacyIdAdoption.adopt(dataset.stages());
+    }
     dataset.stages().forEach((table, stage) -> changes.put(table, tableMerger.upsert(stage)));
+    if (adoptLegacyIds) {
+      legacyIdAdoption.alignEntryCards();
+    }
 
     int redirectsApplied = redirectApplier.apply(dataset.redirects(), dataset.stages());
 
