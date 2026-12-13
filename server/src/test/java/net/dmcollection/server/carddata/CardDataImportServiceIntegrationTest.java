@@ -16,13 +16,18 @@ import static net.dmcollection.server.jooq.generated.Tables.PRINTING_SIDE;
 import static net.dmcollection.server.jooq.generated.Tables.PRINTING_SIDE_ABILITY;
 import static net.dmcollection.server.jooq.generated.Tables.PRIVATE_TAG;
 import static net.dmcollection.server.jooq.generated.Tables.PRODUCT_TYPE;
+import static net.dmcollection.server.jooq.generated.Tables.RACE;
 import static net.dmcollection.server.jooq.generated.Tables.RARITY;
 import static net.dmcollection.server.jooq.generated.Tables.SET_GROUP;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 import net.dmcollection.server.IntegrationTestBase;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -217,11 +222,121 @@ class CardDataImportServiceIntegrationTest extends IntegrationTestBase {
   void idempotentImport() {
     int cardCountBefore = dsl.fetchCount(CARD);
     int printingCountBefore = dsl.fetchCount(PRINTING);
+    var printingSideIdsBefore =
+        dsl.select(PRINTING_SIDE.ID).from(PRINTING_SIDE).fetchSet(PRINTING_SIDE.ID);
+    var civGroupIdsBefore =
+        dsl.select(CARD_CIV_GROUP.ID).from(CARD_CIV_GROUP).fetchSet(CARD_CIV_GROUP.ID);
+    int abilityLinksBefore = dsl.fetchCount(PRINTING_SIDE_ABILITY);
+    var sequencesBefore = sequenceValues();
 
     importService.importCardData(data);
 
     assertThat(dsl.fetchCount(CARD)).isEqualTo(cardCountBefore);
     assertThat(dsl.fetchCount(PRINTING)).isEqualTo(printingCountBefore);
+    assertThat(dsl.fetchCount(PRINTING_SIDE_ABILITY)).isEqualTo(abilityLinksBefore);
+    assertThat(dsl.select(PRINTING_SIDE.ID).from(PRINTING_SIDE).fetchSet(PRINTING_SIDE.ID))
+        .isEqualTo(printingSideIdsBefore);
+    assertThat(dsl.select(CARD_CIV_GROUP.ID).from(CARD_CIV_GROUP).fetchSet(CARD_CIV_GROUP.ID))
+        .isEqualTo(civGroupIdsBefore);
+    assertThat(sequenceValues()).isEqualTo(sequencesBefore);
+  }
+
+  @Test
+  void reimportWithChangesOnlyDrawsIdsForNewRows() {
+    var printing = data.printings().getFirst();
+    var printingSide = printing.sides().getFirst();
+    var card =
+        data.cards().stream()
+            .filter(c -> c.name().equals(printing.cardName()))
+            .findFirst()
+            .orElseThrow();
+    var cardSide = card.sides().getFirst();
+    String newRace = "テスト・レース";
+
+    var changedPrintingSide =
+        new CardDataJson.PrintingSideJson(
+            printingSide.sideOrder(),
+            "changed flavor text",
+            printingSide.imageFilename(),
+            printingSide.abilities());
+    var changedPrinting =
+        new CardDataJson.PrintingJson(
+            printing.officialSiteId(),
+            printing.cardName(),
+            printing.setCode(),
+            printing.collectorNumber(),
+            printing.rarity(),
+            printing.illustrator(),
+            replaceFirst(printing.sides(), changedPrintingSide));
+    var changedCardSide =
+        new CardDataJson.CardSideJson(
+            cardSide.sideOrder(),
+            cardSide.name(),
+            cardSide.cost(),
+            cardSide.costIsInfinity(),
+            cardSide.power(),
+            cardSide.powerIsInfinity(),
+            cardSide.powerModifier(),
+            cardSide.civilizationIds(),
+            cardSide.cardTypes(),
+            Stream.concat(cardSide.races().stream(), Stream.of(newRace)).toList(),
+            cardSide.nameReading(),
+            cardSide.nameRuby());
+    var changedCard =
+        new CardDataJson.CardJson(
+            card.name(),
+            card.isTwinpact(),
+            card.deckZone(),
+            replaceFirst(card.sides(), changedCardSide),
+            card.sortCost(),
+            card.sortPower(),
+            card.sortPowerModifier(),
+            card.sortCivilization());
+    var changedData =
+        new CardDataJson(
+            data.setGroups(),
+            data.cardSets(),
+            data.cards().stream().map(c -> c == card ? changedCard : c).toList(),
+            data.printings().stream().map(p -> p == printing ? changedPrinting : p).toList(),
+            data.cardAliases(),
+            data.setAliases(),
+            data.rarities(),
+            data.cardCivGroups());
+
+    Integer printingSideId =
+        dsl.select(PRINTING_SIDE.ID)
+            .from(PRINTING_SIDE)
+            .join(PRINTING)
+            .on(PRINTING.ID.eq(PRINTING_SIDE.PRINTING_ID))
+            .where(PRINTING.OFFICIAL_SITE_ID.eq(printing.officialSiteId()))
+            .fetchOne(PRINTING_SIDE.ID);
+    var sequencesBefore = sequenceValues();
+
+    importService.importCardData(changedData);
+
+    var updatedSide =
+        dsl.selectFrom(PRINTING_SIDE).where(PRINTING_SIDE.ID.eq(printingSideId)).fetchOne();
+    assertThat(updatedSide).isNotNull();
+    assertThat(updatedSide.getFlavorText()).isEqualTo("changed flavor text");
+    assertThat(dsl.fetchCount(RACE, RACE.NAME.eq(newRace))).isEqualTo(1);
+
+    var expectedSequences = new HashMap<>(sequencesBefore);
+    expectedSequences.put("race_id_seq", sequencesBefore.get("race_id_seq") + 1);
+    assertThat(sequenceValues()).isEqualTo(expectedSequences);
+  }
+
+  private Map<String, Long> sequenceValues() {
+    Map<String, Long> values = new HashMap<>();
+    dsl.resultQuery("SELECT sequencename, last_value FROM pg_sequences WHERE schemaname = 'public'")
+        .fetch()
+        .forEach(r -> values.put(r.get(0, String.class), r.get(1, Long.class)));
+    return values;
+  }
+
+  private static <T> List<T> replaceFirst(List<T> list, T replacement) {
+    var copy = new ArrayList<>(list);
+    copy.set(0, replacement);
+    return copy;
   }
 
   @Test
