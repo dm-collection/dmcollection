@@ -5,7 +5,7 @@ RUN npm ci
 COPY ui/ .
 RUN npm run build
 
-FROM docker.io/library/maven:3.9-sapmachine-25 AS server-builder
+FROM docker.io/library/maven:3.10-sapmachine-25 AS server-builder
 WORKDIR /app
 COPY mvnw pom.xml ./
 COPY .mvn/ .mvn/
