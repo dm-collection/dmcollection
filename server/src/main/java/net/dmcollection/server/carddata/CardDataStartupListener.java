@@ -37,10 +37,18 @@ public class CardDataStartupListener {
   public void onApplicationReady() {
     if (cardDataPath == null || cardDataPath.isBlank()) {
       log.info("No card-data-path configured, skipping card data import");
-      return;
+    } else {
+      log.info("Loading card data from {}", cardDataPath);
+      try {
+        importService.importCardData(Path.of(cardDataPath));
+      } catch (RuntimeException e) {
+        // The import ran in one transaction, so the previous card data is still intact.
+        log.error(
+            "Card data import from {} failed, continuing with the existing card data",
+            cardDataPath,
+            e);
+      }
     }
-    log.info("Loading card data from {}", cardDataPath);
-    importService.importCardData(Path.of(cardDataPath));
     cardTypeResolver.loadNameToId();
     rarityService.loadRarities();
   }
