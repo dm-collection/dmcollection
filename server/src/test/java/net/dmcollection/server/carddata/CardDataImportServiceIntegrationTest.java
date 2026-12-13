@@ -4,13 +4,11 @@ import static net.dmcollection.server.jooq.generated.card_data.CardData.CARD_DAT
 import static net.dmcollection.server.jooq.generated.card_data.Tables.ABILITY;
 import static net.dmcollection.server.jooq.generated.card_data.Tables.CARD;
 import static net.dmcollection.server.jooq.generated.card_data.Tables.CARD_CIV_GROUP;
-import static net.dmcollection.server.jooq.generated.card_data.Tables.CARD_SET;
 import static net.dmcollection.server.jooq.generated.card_data.Tables.CARD_SIDE;
 import static net.dmcollection.server.jooq.generated.card_data.Tables.CARD_SIDE_CARD_TYPE;
 import static net.dmcollection.server.jooq.generated.card_data.Tables.PRINTING;
 import static net.dmcollection.server.jooq.generated.card_data.Tables.PRINTING_SIDE;
 import static net.dmcollection.server.jooq.generated.card_data.Tables.PRINTING_SIDE_ABILITY;
-import static net.dmcollection.server.jooq.generated.card_data.Tables.PRODUCT_TYPE;
 import static net.dmcollection.server.jooq.generated.card_data.Tables.RARITY;
 import static net.dmcollection.server.jooq.generated.public_.Tables.CARD_DATA_IMPORT;
 import static net.dmcollection.server.jooq.generated.public_.Tables.CARD_PRIVATE_TAG;
@@ -31,7 +29,6 @@ import static org.assertj.core.api.Assertions.entry;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -511,278 +508,18 @@ class CardDataImportServiceIntegrationTest extends IntegrationTestBase {
           .isInstanceOf(CardDataImportException.class)
           .hasMessageContaining("soul");
     }
-  }
 
-  /** Pre-v3 card data: ids differ from the dataset's, and there is no card_data_import row. */
-  @Nested
-  class LegacyIds {
-
-    private static final int LEGACY_SET = 9;
-    private static final int LEGACY_ABILITY = 40;
-
-    /** Lookups with ids that differ from the dataset's. */
-    private void legacyLookups() {
-      dsl.insertInto(PRODUCT_TYPE)
-          .set(PRODUCT_TYPE.ID, 7)
-          .set(PRODUCT_TYPE.NAME, "expansion")
-          .execute();
-      dsl.insertInto(CARD_SET)
-          .set(CARD_SET.ID, LEGACY_SET)
-          .set(CARD_SET.NAME, "DM-01")
-          .set(CARD_SET.CODE, "dm01")
-          .set(CARD_SET.RELEASE_DATE, LocalDate.of(2002, 5, 30))
-          .set(CARD_SET.PRODUCT_TYPE_ID, 7)
-          .execute();
-      dsl.insertInto(ABILITY)
-          .set(ABILITY.ID, LEGACY_ABILITY)
-          .set(ABILITY.TEXT, "ブロッカー")
-          .set(ABILITY.SEARCH_TEXT, "ブロッカー")
-          .execute();
-    }
-
-    /** A card with one side (id = card id + 1000) and its card_search row. */
-    private void legacyCard(int id, String name) {
-      dsl.insertInto(CARD).set(CARD.ID, id).set(CARD.NAME, name).execute();
-      dsl.insertInto(CARD_SIDE)
-          .set(CARD_SIDE.ID, id + 1000)
-          .set(CARD_SIDE.CARD_ID, id)
-          .set(CARD_SIDE.SIDE_ORDER, 0)
-          .set(CARD_SIDE.NAME, name)
-          .execute();
-      dsl.insertInto(CARD_SEARCH)
-          .set(CARD_SEARCH.CARD_ID, id)
-          .set(CARD_SEARCH.SEARCH_NAME, name)
-          .set(CARD_SEARCH.SEARCH_READING, name)
-          .execute();
-    }
-
-    /** A printing with one side (id = printing id + 1000) that has the legacy ability. */
-    private void legacyPrinting(int id, int cardId, String dmId) {
-      dsl.insertInto(PRINTING)
-          .set(PRINTING.ID, id)
-          .set(PRINTING.CARD_ID, cardId)
-          .set(PRINTING.SET_ID, LEGACY_SET)
-          .set(PRINTING.DM_ID, dmId)
-          .set(PRINTING.TAKARATOMY_ID, dmId)
-          .execute();
-      dsl.insertInto(PRINTING_SIDE)
-          .set(PRINTING_SIDE.ID, id + 1000)
-          .set(PRINTING_SIDE.PRINTING_ID, id)
-          .set(PRINTING_SIDE.CARD_SIDE_ID, cardId + 1000)
-          .execute();
-      dsl.insertInto(PRINTING_SIDE_ABILITY)
-          .set(PRINTING_SIDE_ABILITY.PRINTING_SIDE_ID, id + 1000)
-          .set(PRINTING_SIDE_ABILITY.ABILITY_ID, LEGACY_ABILITY)
-          .set(PRINTING_SIDE_ABILITY.POSITION, 0)
-          .execute();
-    }
-
-    /** Legacy cards "Card A"-"Card C" with ids 1-3 and their printings dm01-00x with ids 1-3. */
-    private void legacyBase() {
-      legacyLookups();
-      for (int id = 1; id <= 3; id++) {
-        legacyCard(id, "Card " + (char) ('A' + id - 1));
-        legacyPrinting(id, id, "dm01-%03d".formatted(id));
-      }
-    }
-
-    private List<String> collection() {
-      return dsl.select(COLLECTION_ENTRY.PRINTING_ID, COLLECTION_ENTRY.QUANTITY)
-          .from(COLLECTION_ENTRY)
-          .orderBy(COLLECTION_ENTRY.PRINTING_ID)
-          .fetch(r -> r.value1() + "/" + r.value2());
-    }
-
-    private List<String> deckEntries() {
-      return dsl.select(
-              DECK_VERSION_ENTRY.CARD_ID,
-              DECK_VERSION_ENTRY.PRINTING_ID,
-              DECK_VERSION_ENTRY.QUANTITY)
-          .from(DECK_VERSION_ENTRY)
-          .orderBy(DECK_VERSION_ENTRY.CARD_ID, DECK_VERSION_ENTRY.PRINTING_ID)
-          .fetch(r -> r.value1() + "/" + r.value2() + "/" + r.value3());
-    }
-
-    private Map<Integer, String> cards() {
-      return dsl.select(CARD.ID, CARD.NAME)
-          .from(CARD)
-          .orderBy(CARD.ID)
-          .fetchMap(CARD.ID, CARD.NAME);
-    }
-
+    /** Card data without a card_data_import row has pre-v3 ids that 1.9.9 didn't convert. */
     @Test
-    void remapsIdsAndKeepsUserData() {
-      // ids permuted against the dataset, so the remap has to avoid collisions
-      legacyLookups();
-      legacyCard(1, "Card B");
-      legacyCard(2, "Card C");
-      legacyCard(3, "Card A");
-      legacyPrinting(1, 2, "dm01-003");
-      legacyPrinting(2, 3, "dm01-001");
-      legacyPrinting(3, 1, "dm01-002");
-      createUserData();
-      int tag = createTag("fav");
-      collectionEntry(2, 4); // dm01-001
-      collectionEntry(3, 1); // dm01-002
-      deckEntry(3, 2, 2); // Card A, dm01-001
-      deckEntry(1, null, 1); // Card B, any printing
-      wishlistEntry(2, 1, 1); // Card C, dm01-003
-      dsl.insertInto(CARD_PRIVATE_TAG, CARD_PRIVATE_TAG.CARD_ID, CARD_PRIVATE_TAG.PRIVATE_TAG_ID)
-          .values(3, tag)
-          .execute();
-      dsl.insertInto(
-              PRINTING_PRIVATE_TAG,
-              PRINTING_PRIVATE_TAG.PRINTING_ID,
-              PRINTING_PRIVATE_TAG.PRIVATE_TAG_ID)
-          .values(2, tag)
-          .execute();
-
-      Path file = Dataset.load("base.json").write(tempDir);
-      ImportResult result = importService.importCardData(file);
-
-      assertThat(result.skipped()).isFalse();
-      assertThat(cards())
-          .containsExactly(entry(1, "Card A"), entry(2, "Card B"), entry(3, "Card C"));
-      assertThat(
-              dsl.select(PRINTING.ID, PRINTING.DM_ID, PRINTING.CARD_ID)
-                  .from(PRINTING)
-                  .orderBy(PRINTING.ID)
-                  .fetch(r -> r.value1() + "/" + r.value2() + "/" + r.value3()))
-          .containsExactly("1/dm01-001/1", "2/dm01-002/2", "3/dm01-003/3");
-      assertThat(collection()).containsExactly("1/4", "2/1");
-      assertThat(
-              dsl.select(COLLECTION_HISTORY_ENTRY.PRINTING_ID)
-                  .from(COLLECTION_HISTORY_ENTRY)
-                  .orderBy(COLLECTION_HISTORY_ENTRY.PRINTING_ID)
-                  .fetch(COLLECTION_HISTORY_ENTRY.PRINTING_ID))
-          .containsExactly(1, 2);
-      assertThat(deckEntries()).containsExactly("1/1/2", "2/null/1");
-      assertThat(
-              dsl.select(WISHLIST_ENTRY.CARD_ID, WISHLIST_ENTRY.PRINTING_ID)
-                  .from(WISHLIST_ENTRY)
-                  .fetch(r -> r.value1() + "/" + r.value2()))
-          .containsExactly("3/3");
-      assertThat(dsl.fetchSingle(CARD_PRIVATE_TAG).getCardId()).isEqualTo(1);
-      assertThat(dsl.fetchSingle(PRINTING_PRIVATE_TAG).getPrintingId()).isEqualTo(1);
-
-      // the other tables hold exactly the dataset rows
-      assertThat(dsl.select(ABILITY.ID).from(ABILITY).fetch(ABILITY.ID)).containsExactly(1);
-      assertThat(dsl.select(CARD_SET.ID).from(CARD_SET).fetch(CARD_SET.ID)).containsExactly(1);
-      assertThat(dsl.select(CARD_SIDE.ID).from(CARD_SIDE).orderBy(CARD_SIDE.ID).fetch(CARD_SIDE.ID))
-          .containsExactly(1, 2, 3);
-      assertThat(
-              dsl.select(PRINTING_SIDE.ID)
-                  .from(PRINTING_SIDE)
-                  .orderBy(PRINTING_SIDE.ID)
-                  .fetch(PRINTING_SIDE.ID))
-          .containsExactly(1, 2, 3);
-      assertThat(
-              dsl.select(CARD_SEARCH.SEARCH_NAME)
-                  .from(CARD_SEARCH)
-                  .orderBy(CARD_SEARCH.CARD_ID)
-                  .fetch(CARD_SEARCH.SEARCH_NAME))
-          .containsExactly("carda", "cardb", "cardc");
-      assertThat(dsl.fetchCount(CARD_DATA_IMPORT)).isEqualTo(1);
-
-      assertThat(importService.importCardData(file).skipped()).isTrue();
-    }
-
-    @Test
-    void orphanedRenamedCardIsMergedThroughItsDeckEntries() {
-      // "Card A" was renamed from "Old A". The old importer moved the printing to a new card and
-      // left "Old A" behind with the user data that pointed at it.
-      legacyLookups();
-      legacyCard(10, "Old A");
-      legacyCard(11, "Card A");
-      legacyCard(12, "Card B");
-      legacyCard(13, "Card C");
-      legacyPrinting(21, 11, "dm01-001");
-      legacyPrinting(22, 12, "dm01-002");
-      legacyPrinting(23, 13, "dm01-003");
-      createUserData();
-      int tag = createTag("fav");
-      collectionEntry(21, 2);
-      deckEntry(10, 21, 1);
-      deckEntry(11, 21, 2);
-      dsl.insertInto(CARD_PRIVATE_TAG, CARD_PRIVATE_TAG.CARD_ID, CARD_PRIVATE_TAG.PRIVATE_TAG_ID)
-          .values(10, tag)
-          .execute();
-
-      importData(Dataset.load("base.json"));
-
-      assertThat(cards())
-          .containsExactly(entry(1, "Card A"), entry(2, "Card B"), entry(3, "Card C"));
-      assertThat(collection()).containsExactly("1/2");
-      assertThat(deckEntries()).containsExactly("1/1/3");
-      assertThat(dsl.fetchSingle(CARD_PRIVATE_TAG).getCardId()).isEqualTo(1);
-    }
-
-    @Test
-    void renamedCardIsResolvedThroughItsPrintings() {
-      legacyLookups();
-      legacyCard(5, "Old B");
-      legacyCard(7, "Card A");
-      legacyCard(9, "Card C");
-      legacyPrinting(6, 5, "dm01-002");
-      legacyPrinting(8, 7, "dm01-001");
-      legacyPrinting(10, 9, "dm01-003");
-      createUserData();
-      collectionEntry(6, 1);
-      deckEntry(5, 6, 1);
-
-      importData(Dataset.load("base.json"));
-
-      assertThat(cards())
-          .containsExactly(entry(1, "Card A"), entry(2, "Card B"), entry(3, "Card C"));
-      assertThat(collection()).containsExactly("2/1");
-      assertThat(deckEntries()).containsExactly("2/2/1");
-    }
-
-    @Test
-    void deckEntryFollowsTheCardOfItsPrinting() {
-      legacyBase();
-      createUserData();
-      deckEntry(1, 2, 1); // Card A with a printing of Card B
-      deckEntry(2, 2, 2);
-
-      importData(Dataset.load("base.json"));
-
-      assertThat(deckEntries()).containsExactly("2/2/3");
-    }
-
-    @Test
-    void unreferencedRowsMissingFromTheDatasetAreDeleted() {
-      legacyBase();
-      legacyCard(50, "Gone");
-      legacyCard(51, "Lonely");
-      legacyPrinting(60, 50, "dm99-001");
-
-      importData(Dataset.load("base.json"));
-
-      assertThat(cards()).containsOnlyKeys(1, 2, 3);
-      assertThat(dsl.select(PRINTING.DM_ID).from(PRINTING).fetch(PRINTING.DM_ID))
-          .containsExactlyInAnyOrder("dm01-001", "dm01-002", "dm01-003");
-    }
-
-    @Test
-    void referencedRowsMissingFromTheDatasetAbort() {
-      legacyBase();
-      legacyCard(50, "Gone");
-      legacyCard(51, "Lost");
-      legacyPrinting(60, 50, "dm99-001");
-      createUserData();
-      collectionEntry(60, 1);
-      wishlistEntry(51, null, 1);
-      var before = cards();
+    void preV3CardData() {
+      dsl.insertInto(CARD).set(CARD.ID, 7).set(CARD.NAME, "Legacy card").execute();
 
       var dataset = Dataset.load("base.json");
-      assertThatThrownBy(() -> importInSavepoint(dataset))
+      assertThatThrownBy(() -> importData(dataset))
           .isInstanceOf(CardDataImportException.class)
-          .hasMessageContaining("dm99-001")
-          .hasMessageContaining("'Lost'")
-          .hasMessageNotContaining("'Gone'");
-      assertThat(cards()).isEqualTo(before);
-      assertThat(dsl.fetchCount(PRINTING)).isEqualTo(4);
+          .hasMessageContaining("1.9.9");
+      assertThat(dsl.select(CARD.ID, CARD.NAME).from(CARD).fetchMap(CARD.ID, CARD.NAME))
+          .containsExactly(entry(7, "Legacy card"));
       assertThat(dsl.fetchCount(CARD_DATA_IMPORT)).isZero();
     }
   }

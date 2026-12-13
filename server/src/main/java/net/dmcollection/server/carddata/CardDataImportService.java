@@ -39,9 +39,9 @@ import tools.jackson.databind.node.ArrayNode;
  *
  * <ol>
  *   <li>skip if the file's sha256 equals the last import's
+ *   <li>reject a database with pre-v3 card data (card data, but no import recorded): its ids don't
+ *       match the dataset's. dmcollection 1.9.9 adopts the dataset ids, so it must run first
  *   <li>stage every table of the file in a temp table ({@link DatasetStager})
- *   <li>on the first import into a database with pre-v3 card data: adopt the dataset ids ({@link
- *       LegacyIdAdoption})
  *   <li>insert and update rows from the stages ({@link TableMerger#upsert})
  *   <li>move user data from redirected cards/printings to their successors ({@link
  *       RedirectApplier})
@@ -63,21 +63,18 @@ public class CardDataImportService {
   private final DatasetStager stager;
   private final TableMerger tableMerger;
   private final RedirectApplier redirectApplier;
-  private final LegacyIdAdoption legacyIdAdoption;
 
   public CardDataImportService(
       DSLContext dsl,
       JsonMapper jsonMapper,
       DatasetStager stager,
       TableMerger tableMerger,
-      RedirectApplier redirectApplier,
-      LegacyIdAdoption legacyIdAdoption) {
+      RedirectApplier redirectApplier) {
     this.dsl = dsl;
     this.jsonMapper = jsonMapper;
     this.stager = stager;
     this.tableMerger = tableMerger;
     this.redirectApplier = redirectApplier;
-    this.legacyIdAdoption = legacyIdAdoption;
   }
 
   @Transactional
@@ -93,8 +90,11 @@ public class CardDataImportService {
       log.info("Card data {} was already imported (sha256 {}), skipping", cardDataFile, sha256);
       return ImportResult.skippedImport();
     }
-    // Ids in card_data predate the v3 dataset and can't be matched by id.
-    boolean adoptLegacyIds = lastSha256 == null && dsl.fetchExists(CARD);
+    if (lastSha256 == null && dsl.fetchExists(CARD)) {
+      throw new CardDataImportException(
+          "The database holds card data from before 1.9.9, whose ids don't match the"
+              + " dataset's. Run dmcollection 1.9.9 once to convert it before upgrading to 2.x");
+    }
 
     StagedDataset dataset = stager.stage(cardDataFile);
     log.info(
@@ -105,14 +105,7 @@ public class CardDataImportService {
 
     Map<String, TableChanges> changes = new LinkedHashMap<>();
     dsl.execute("SET CONSTRAINTS ALL DEFERRED");
-    if (adoptLegacyIds) {
-      log.info("card_data holds pre-v3 ids: adopting the ids of the card data");
-      legacyIdAdoption.adopt(dataset.stages());
-    }
     dataset.stages().forEach((table, stage) -> changes.put(table, tableMerger.upsert(stage)));
-    if (adoptLegacyIds) {
-      legacyIdAdoption.alignEntryCards();
-    }
 
     int redirectsApplied = redirectApplier.apply(dataset.redirects(), dataset.stages());
 
