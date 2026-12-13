@@ -9,6 +9,9 @@ import java.util.List;
 
 import javax.annotation.processing.Generated;
 
+import net.dmcollection.server.jooq.generated.card_data.CardData;
+import net.dmcollection.server.jooq.generated.public_.Public;
+
 import org.jooq.Constants;
 import org.jooq.Schema;
 import org.jooq.impl.CatalogImpl;
@@ -35,6 +38,11 @@ public class DefaultCatalog extends CatalogImpl {
     public static final DefaultCatalog DEFAULT_CATALOG = new DefaultCatalog();
 
     /**
+     * The schema <code>card_data</code>.
+     */
+    public final CardData CARD_DATA = CardData.CARD_DATA;
+
+    /**
      * standard public schema
      */
     public final Public PUBLIC = Public.PUBLIC;
@@ -49,6 +57,7 @@ public class DefaultCatalog extends CatalogImpl {
     @Override
     public final List<Schema> getSchemas() {
         return Arrays.asList(
+            CardData.CARD_DATA,
             Public.PUBLIC
         );
     }

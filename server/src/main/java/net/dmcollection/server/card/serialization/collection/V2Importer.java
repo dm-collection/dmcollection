@@ -1,8 +1,8 @@
 package net.dmcollection.server.card.serialization.collection;
 
-import static net.dmcollection.server.jooq.generated.Tables.COLLECTION_ENTRY;
-import static net.dmcollection.server.jooq.generated.Tables.COLLECTION_HISTORY_ENTRY;
-import static net.dmcollection.server.jooq.generated.Tables.PRINTING;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.PRINTING;
+import static net.dmcollection.server.jooq.generated.public_.Tables.COLLECTION_ENTRY;
+import static net.dmcollection.server.jooq.generated.public_.Tables.COLLECTION_HISTORY_ENTRY;
 
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -108,10 +108,10 @@ public class V2Importer {
             .filter(p -> p.amount() > 0)
             .collect(Collectors.toMap(V2Printing::id, V2Printing::amount, Integer::sum));
     var idMap =
-        dsl.select(PRINTING.OFFICIAL_SITE_ID, PRINTING.ID)
+        dsl.select(PRINTING.DM_ID, PRINTING.ID)
             .from(PRINTING)
-            .where(PRINTING.OFFICIAL_SITE_ID.in(toImport.keySet()))
-            .fetchMap(PRINTING.OFFICIAL_SITE_ID, PRINTING.ID);
+            .where(PRINTING.DM_ID.in(toImport.keySet()))
+            .fetchMap(PRINTING.DM_ID, PRINTING.ID);
 
     return toImport.entrySet().stream()
         .filter(e -> idMap.containsKey(e.getKey()))

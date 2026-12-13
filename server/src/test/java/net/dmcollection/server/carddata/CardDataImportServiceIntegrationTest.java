@@ -1,639 +1,789 @@
 package net.dmcollection.server.carddata;
 
-import static net.dmcollection.server.jooq.generated.Tables.ABILITY;
-import static net.dmcollection.server.jooq.generated.Tables.APP_USER;
-import static net.dmcollection.server.jooq.generated.Tables.CARD;
-import static net.dmcollection.server.jooq.generated.Tables.CARD_CIV_GROUP;
-import static net.dmcollection.server.jooq.generated.Tables.CARD_PRIVATE_TAG;
-import static net.dmcollection.server.jooq.generated.Tables.CARD_SET;
-import static net.dmcollection.server.jooq.generated.Tables.CARD_SIDE;
-import static net.dmcollection.server.jooq.generated.Tables.CARD_SIDE_CARD_TYPE;
-import static net.dmcollection.server.jooq.generated.Tables.DECK;
-import static net.dmcollection.server.jooq.generated.Tables.DECK_VERSION;
-import static net.dmcollection.server.jooq.generated.Tables.DECK_VERSION_ENTRY;
-import static net.dmcollection.server.jooq.generated.Tables.PRINTING;
-import static net.dmcollection.server.jooq.generated.Tables.PRINTING_SIDE;
-import static net.dmcollection.server.jooq.generated.Tables.PRINTING_SIDE_ABILITY;
-import static net.dmcollection.server.jooq.generated.Tables.PRIVATE_TAG;
-import static net.dmcollection.server.jooq.generated.Tables.PRODUCT_TYPE;
-import static net.dmcollection.server.jooq.generated.Tables.RACE;
-import static net.dmcollection.server.jooq.generated.Tables.RARITY;
-import static net.dmcollection.server.jooq.generated.Tables.SET_GROUP;
+import static net.dmcollection.server.jooq.generated.card_data.CardData.CARD_DATA;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.ABILITY;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.CARD;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.CARD_CIV_GROUP;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.CARD_SET;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.CARD_SIDE;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.CARD_SIDE_CARD_TYPE;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.PRINTING;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.PRINTING_SIDE;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.PRINTING_SIDE_ABILITY;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.PRODUCT_TYPE;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.RARITY;
+import static net.dmcollection.server.jooq.generated.public_.Tables.CARD_DATA_IMPORT;
+import static net.dmcollection.server.jooq.generated.public_.Tables.CARD_PRIVATE_TAG;
+import static net.dmcollection.server.jooq.generated.public_.Tables.CARD_SEARCH;
+import static net.dmcollection.server.jooq.generated.public_.Tables.COLLECTION_ENTRY;
+import static net.dmcollection.server.jooq.generated.public_.Tables.COLLECTION_HISTORY_ENTRY;
+import static net.dmcollection.server.jooq.generated.public_.Tables.DECK;
+import static net.dmcollection.server.jooq.generated.public_.Tables.DECK_VERSION;
+import static net.dmcollection.server.jooq.generated.public_.Tables.DECK_VERSION_ENTRY;
+import static net.dmcollection.server.jooq.generated.public_.Tables.PRINTING_PRIVATE_TAG;
+import static net.dmcollection.server.jooq.generated.public_.Tables.PRIVATE_TAG;
+import static net.dmcollection.server.jooq.generated.public_.Tables.WISHLIST;
+import static net.dmcollection.server.jooq.generated.public_.Tables.WISHLIST_ENTRY;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.entry;
 
 import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.HashMap;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Stream;
 import net.dmcollection.server.IntegrationTestBase;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
+import net.dmcollection.server.jooq.generated.card_data.tables.records.CardRecord;
+import net.dmcollection.server.testutils.Dataset;
+import net.dmcollection.server.user.User;
+import org.jooq.Table;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 @Transactional
-@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class CardDataImportServiceIntegrationTest extends IntegrationTestBase {
 
   @Autowired CardDataImportService importService;
+  @Autowired JsonMapper jsonMapper;
+  @Autowired PlatformTransactionManager transactionManager;
 
-  @Autowired JsonMapper objectMapper;
+  @TempDir Path tempDir;
 
-  private CardDataJson data;
+  private User user;
+  private UUID deckVersionId;
+  private int wishlistId;
 
-  @BeforeAll
-  void importData() throws Exception {
-    try (InputStream is =
-        getClass().getResourceAsStream("/net/dmcollection/card-data/json/card-data.json")) {
-      data = objectMapper.readValue(is, CardDataJson.class);
-    }
-    importService.importCardData(data);
+  private ImportResult importData(Dataset dataset) {
+    return importService.importCardData(dataset.write(tempDir));
   }
 
-  @AfterAll
-  void deleteData() {
-    dsl.truncateTable(SET_GROUP).cascade().execute();
-    dsl.truncateTable(CARD).cascade().execute();
-    dsl.truncateTable(ABILITY).cascade().execute();
+  /** Runs the import in a savepoint, so the test can go on after it fails. */
+  private void importInSavepoint(Dataset dataset) {
+    TransactionTemplate nested = new TransactionTemplate(transactionManager);
+    nested.setPropagationBehavior(TransactionDefinition.PROPAGATION_NESTED);
+    Path file = dataset.write(tempDir);
+    nested.executeWithoutResult(_ -> importService.importCardData(file));
   }
 
-  @Test
-  void countsMatchJsonInput() {
-    assertThat(dsl.fetchCount(CARD)).isEqualTo(data.cards().size());
-    assertThat(dsl.fetchCount(PRINTING)).isEqualTo(data.printings().size());
-    assertThat(dsl.fetchCount(SET_GROUP)).isEqualTo(data.setGroups().size());
-    assertThat(dsl.fetchCount(CARD_SET)).isEqualTo(data.cardSets().size());
+  private String cardName(int id) {
+    return dsl.select(CARD.NAME).from(CARD).where(CARD.ID.eq(id)).fetchOne(CARD.NAME);
   }
 
-  @Test
-  void singleSideCardImportedCorrectly() {
-    var card = dsl.selectFrom(CARD).where(CARD.NAME.eq("天空の守護者グラン・ギューレ")).fetchOne();
-    assertThat(card).isNotNull();
-    assertThat(card.getIsTwinpact()).isFalse();
-    assertThat(card.getSortCost()).isEqualTo(6);
-    assertThat(card.getSortPower()).isEqualTo(9000);
-    assertThat(card.getDeckZone()).isEqualTo("main");
-    assertThat(card.getSortCivilization()).containsExactly(1);
-
-    var sides =
-        dsl.selectFrom(CARD_SIDE)
-            .where(CARD_SIDE.CARD_ID.eq(card.getId()))
-            .orderBy(CARD_SIDE.SIDE_ORDER)
-            .fetch();
-    assertThat(sides).hasSize(1);
-    assertThat(sides.getFirst().getName()).isEqualTo("天空の守護者グラン・ギューレ");
-    assertThat(sides.getFirst().getCivilizationIds()).containsExactly(1);
-
-    // Verify card types
-    var types =
-        dsl.selectFrom(CARD_SIDE_CARD_TYPE)
-            .where(CARD_SIDE_CARD_TYPE.CARD_SIDE_ID.eq(sides.getFirst().getId()))
-            .fetch();
-    assertThat(types).hasSize(1);
-
-    // Verify civ group
-    var civGroups =
-        dsl.selectFrom(CARD_CIV_GROUP).where(CARD_CIV_GROUP.CARD_ID.eq(card.getId())).fetch();
-    assertThat(civGroups).hasSize(1);
-    assertThat(civGroups.getFirst().getCivilizationIds()).containsExactly(1);
-    assertThat(civGroups.getFirst().getIncludesColorlessSide()).isFalse();
+  private void createUserData() {
+    user = createUser("import-");
+    UUID deckId =
+        dsl.insertInto(DECK)
+            .set(DECK.USER_ID, user.getId())
+            .set(DECK.NAME, "deck")
+            .returning(DECK.ID)
+            .fetchSingle(DECK.ID);
+    deckVersionId =
+        dsl.insertInto(DECK_VERSION)
+            .set(DECK_VERSION.DECK_ID, deckId)
+            .set(DECK_VERSION.IS_DRAFT, true)
+            .returning(DECK_VERSION.ID)
+            .fetchSingle(DECK_VERSION.ID);
+    wishlistId =
+        dsl.insertInto(WISHLIST)
+            .set(WISHLIST.USER_ID, user.getId())
+            .returning(WISHLIST.ID)
+            .fetchSingle(WISHLIST.ID);
   }
 
-  @Test
-  void readingsImported() {
-    var card = dsl.selectFrom(CARD).where(CARD.NAME.eq("天空の守護者グラン・ギューレ")).fetchOne();
-    assertThat(card).isNotNull();
-    assertThat(card.getSearchName()).isEqualTo("天空ノ守護者グランギューレ");
-    assertThat(card.getSearchReading()).isEqualTo("テンクウノシュゴシャグランギューレ");
-
-    var side = dsl.selectFrom(CARD_SIDE).where(CARD_SIDE.CARD_ID.eq(card.getId())).fetchSingle();
-    assertThat(side.getNameReading()).isEqualTo("てんくうのしゅごしゃグラン・ギューレ");
-    List<CardDataJson.RubySegmentJson> ruby =
-        objectMapper.readValue(
-            side.getNameRuby().data(),
-            objectMapper
-                .getTypeFactory()
-                .constructCollectionType(List.class, CardDataJson.RubySegmentJson.class));
-    assertThat(ruby)
-        .containsExactly(
-            new CardDataJson.RubySegmentJson("天空", "てんくう"),
-            new CardDataJson.RubySegmentJson("の", null),
-            new CardDataJson.RubySegmentJson("守護者", "しゅごしゃ"),
-            new CardDataJson.RubySegmentJson("グラン・ギューレ", null));
+  private int createTag(String name) {
+    return dsl.insertInto(PRIVATE_TAG)
+        .set(PRIVATE_TAG.USER_ID, user.getId())
+        .set(PRIVATE_TAG.NAME, name)
+        .returning(PRIVATE_TAG.ID)
+        .fetchSingle(PRIVATE_TAG.ID);
   }
 
-  @Test
-  void twinpactSearchReadingCombinesSides() {
-    var card = dsl.selectFrom(CARD).where(CARD.NAME.eq("ハザード・オウ禍武斗／禍武斗の轟印")).fetchOne();
-    assertThat(card).isNotNull();
-    assertThat(card.getSearchReading()).isEqualTo("ハザードオウカブトカブトノゴウイン");
+  private void deckEntry(int cardId, Integer printingId, int quantity) {
+    dsl.insertInto(DECK_VERSION_ENTRY)
+        .set(DECK_VERSION_ENTRY.DECK_VERSION_ID, deckVersionId)
+        .set(DECK_VERSION_ENTRY.CARD_ID, cardId)
+        .set(DECK_VERSION_ENTRY.PRINTING_ID, printingId)
+        .set(DECK_VERSION_ENTRY.QUANTITY, quantity)
+        .execute();
   }
 
-  @Test
-  void searchReadingFallsBackToNameWithoutReading() {
-    var card = dsl.selectFrom(CARD).where(CARD.NAME.eq("火 ジョーカード")).fetchOne();
-    assertThat(card).isNotNull();
-    assertThat(card.getSearchReading()).isEqualTo("火ジョーカード");
-    var side = dsl.selectFrom(CARD_SIDE).where(CARD_SIDE.CARD_ID.eq(card.getId())).fetchSingle();
-    assertThat(side.getNameReading()).isNull();
-    assertThat(side.getNameRuby()).isNull();
+  private void wishlistEntry(int cardId, Integer printingId, int quantity) {
+    dsl.insertInto(WISHLIST_ENTRY)
+        .set(WISHLIST_ENTRY.WISHLIST_ID, wishlistId)
+        .set(WISHLIST_ENTRY.CARD_ID, cardId)
+        .set(WISHLIST_ENTRY.PRINTING_ID, printingId)
+        .set(WISHLIST_ENTRY.QUANTITY, quantity)
+        .execute();
   }
 
-  @Test
-  void colorlessCardCivGroupHasEmptyCivilizationIds() {
-    var card = dsl.selectFrom(CARD).where(CARD.NAME.eq("「武」の頂 マキシマム・ザ・マックス")).fetchOne();
-    assertThat(card).isNotNull();
-
-    var civGroups =
-        dsl.selectFrom(CARD_CIV_GROUP).where(CARD_CIV_GROUP.CARD_ID.eq(card.getId())).fetch();
-
-    assertThat(civGroups).hasSize(1);
-    assertThat(civGroups.getFirst().getCivilizationIds()).isEmpty();
-    assertThat(civGroups.getFirst().getIncludesColorlessSide()).isTrue();
-  }
-
-  @Test
-  void twinpactCivGroupIsUnion() {
-    var card = dsl.selectFrom(CARD).where(CARD.NAME.eq("ハザード・オウ禍武斗／禍武斗の轟印")).fetchOne();
-    assertThat(card).isNotNull();
-    assertThat(card.getIsTwinpact()).isTrue();
-
-    var civGroups =
-        dsl.selectFrom(CARD_CIV_GROUP).where(CARD_CIV_GROUP.CARD_ID.eq(card.getId())).fetch();
-    assertThat(civGroups).hasSize(1);
-    assertThat(civGroups.getFirst().getCivilizationIds()).containsExactly(5);
-  }
-
-  @Test
-  void nonTwinpactMultiSideHasOneGroupPerSide() {
-    var card = dsl.selectFrom(CARD).where(CARD.NAME.eq("時空の勇躍ディアナ/閃光の覚醒者エル・ディアナ")).fetchOne();
-    assertThat(card).isNotNull();
-    assertThat(card.getIsTwinpact()).isFalse();
-
-    var sides =
-        dsl.selectFrom(CARD_SIDE)
-            .where(CARD_SIDE.CARD_ID.eq(card.getId()))
-            .orderBy(CARD_SIDE.SIDE_ORDER)
-            .fetch();
-    assertThat(sides).hasSize(2);
-
-    var civGroups =
-        dsl.selectFrom(CARD_CIV_GROUP).where(CARD_CIV_GROUP.CARD_ID.eq(card.getId())).fetch();
-    assertThat(civGroups).hasSize(2);
-  }
-
-  @Test
-  void printingAbilitiesImported() {
-    var printing =
-        dsl.selectFrom(PRINTING).where(PRINTING.OFFICIAL_SITE_ID.eq("dm01-001")).fetchOne();
-    assertThat(printing).isNotNull();
-    assertThat(printing.getCollectorNumber()).isEqualTo("DM1 1/110");
-
-    var printingSides =
-        dsl.selectFrom(PRINTING_SIDE).where(PRINTING_SIDE.PRINTING_ID.eq(printing.getId())).fetch();
-    assertThat(printingSides).hasSize(1);
-
-    var abilities =
-        dsl.selectFrom(PRINTING_SIDE_ABILITY)
-            .where(PRINTING_SIDE_ABILITY.PRINTING_SIDE_ID.eq(printingSides.getFirst().getId()))
-            .orderBy(PRINTING_SIDE_ABILITY.POSITION)
-            .fetch();
-    assertThat(abilities).hasSize(2);
-    assertThat(abilities.getFirst().getPosition()).isZero();
-    assertThat(abilities.get(1).getPosition()).isEqualTo(1);
-  }
-
-  @Test
-  void productTypesImportedFromJson() {
-    var productTypes = dsl.select(PRODUCT_TYPE.NAME).from(PRODUCT_TYPE).fetchSet(PRODUCT_TYPE.NAME);
-    assertThat(productTypes)
-        .containsExactlyInAnyOrder(
-            "expansion", "special", "deck", "promo", "promo_deck", "starter", "art");
-  }
-
-  @Test
-  void idempotentImport() {
-    int cardCountBefore = dsl.fetchCount(CARD);
-    int printingCountBefore = dsl.fetchCount(PRINTING);
-    var printingSideIdsBefore =
-        dsl.select(PRINTING_SIDE.ID).from(PRINTING_SIDE).fetchSet(PRINTING_SIDE.ID);
-    var civGroupIdsBefore =
-        dsl.select(CARD_CIV_GROUP.ID).from(CARD_CIV_GROUP).fetchSet(CARD_CIV_GROUP.ID);
-    int abilityLinksBefore = dsl.fetchCount(PRINTING_SIDE_ABILITY);
-    var sequencesBefore = sequenceValues();
-
-    importService.importCardData(data);
-
-    assertThat(dsl.fetchCount(CARD)).isEqualTo(cardCountBefore);
-    assertThat(dsl.fetchCount(PRINTING)).isEqualTo(printingCountBefore);
-    assertThat(dsl.fetchCount(PRINTING_SIDE_ABILITY)).isEqualTo(abilityLinksBefore);
-    assertThat(dsl.select(PRINTING_SIDE.ID).from(PRINTING_SIDE).fetchSet(PRINTING_SIDE.ID))
-        .isEqualTo(printingSideIdsBefore);
-    assertThat(dsl.select(CARD_CIV_GROUP.ID).from(CARD_CIV_GROUP).fetchSet(CARD_CIV_GROUP.ID))
-        .isEqualTo(civGroupIdsBefore);
-    assertThat(sequenceValues()).isEqualTo(sequencesBefore);
-  }
-
-  @Test
-  void reimportWithChangesOnlyDrawsIdsForNewRows() {
-    var printing = data.printings().getFirst();
-    var printingSide = printing.sides().getFirst();
-    var card =
-        data.cards().stream()
-            .filter(c -> c.name().equals(printing.cardName()))
-            .findFirst()
-            .orElseThrow();
-    var cardSide = card.sides().getFirst();
-    String newRace = "テスト・レース";
-
-    var changedPrintingSide =
-        new CardDataJson.PrintingSideJson(
-            printingSide.sideOrder(),
-            "changed flavor text",
-            printingSide.imageFilename(),
-            printingSide.abilities());
-    var changedPrinting =
-        new CardDataJson.PrintingJson(
-            printing.officialSiteId(),
-            printing.cardName(),
-            printing.setCode(),
-            printing.collectorNumber(),
-            printing.rarity(),
-            printing.illustrator(),
-            replaceFirst(printing.sides(), changedPrintingSide));
-    var changedCardSide =
-        new CardDataJson.CardSideJson(
-            cardSide.sideOrder(),
-            cardSide.name(),
-            cardSide.cost(),
-            cardSide.costIsInfinity(),
-            cardSide.power(),
-            cardSide.powerIsInfinity(),
-            cardSide.powerModifier(),
-            cardSide.civilizationIds(),
-            cardSide.cardTypes(),
-            Stream.concat(cardSide.races().stream(), Stream.of(newRace)).toList(),
-            cardSide.nameReading(),
-            cardSide.nameRuby());
-    var changedCard =
-        new CardDataJson.CardJson(
-            card.name(),
-            card.isTwinpact(),
-            card.deckZone(),
-            replaceFirst(card.sides(), changedCardSide),
-            card.sortCost(),
-            card.sortPower(),
-            card.sortPowerModifier(),
-            card.sortCivilization());
-    var changedData =
-        new CardDataJson(
-            data.setGroups(),
-            data.cardSets(),
-            data.cards().stream().map(c -> c == card ? changedCard : c).toList(),
-            data.printings().stream().map(p -> p == printing ? changedPrinting : p).toList(),
-            data.cardAliases(),
-            data.setAliases(),
-            data.rarities(),
-            data.cardCivGroups());
-
-    Integer printingSideId =
-        dsl.select(PRINTING_SIDE.ID)
-            .from(PRINTING_SIDE)
-            .join(PRINTING)
-            .on(PRINTING.ID.eq(PRINTING_SIDE.PRINTING_ID))
-            .where(PRINTING.OFFICIAL_SITE_ID.eq(printing.officialSiteId()))
-            .fetchOne(PRINTING_SIDE.ID);
-    var sequencesBefore = sequenceValues();
-
-    importService.importCardData(changedData);
-
-    var updatedSide =
-        dsl.selectFrom(PRINTING_SIDE).where(PRINTING_SIDE.ID.eq(printingSideId)).fetchOne();
-    assertThat(updatedSide).isNotNull();
-    assertThat(updatedSide.getFlavorText()).isEqualTo("changed flavor text");
-    assertThat(dsl.fetchCount(RACE, RACE.NAME.eq(newRace))).isEqualTo(1);
-
-    var expectedSequences = new HashMap<>(sequencesBefore);
-    expectedSequences.put("race_id_seq", sequencesBefore.get("race_id_seq") + 1);
-    assertThat(sequenceValues()).isEqualTo(expectedSequences);
-  }
-
-  private Map<String, Long> sequenceValues() {
-    Map<String, Long> values = new HashMap<>();
-    dsl.resultQuery("SELECT sequencename, last_value FROM pg_sequences WHERE schemaname = 'public'")
-        .fetch()
-        .forEach(r -> values.put(r.get(0, String.class), r.get(1, Long.class)));
-    return values;
-  }
-
-  private static <T> List<T> replaceFirst(List<T> list, T replacement) {
-    var copy = new ArrayList<>(list);
-    copy.set(0, replacement);
-    return copy;
-  }
-
-  @Test
-  void raritiesHaveSortOrder() {
-    var rarities = dsl.selectFrom(RARITY).orderBy(RARITY.SORT_ORDER).fetch();
-    assertThat(rarities).isNotEmpty();
-    assertThat(rarities.getFirst().getName()).isEqualTo("NONE");
-    assertThat(rarities.get(1).getName()).isEqualTo("C");
-  }
-
-  @Test
-  void printingWithNullRarity() {
-    long nullRarityCount = dsl.fetchCount(PRINTING, PRINTING.RARITY_ID.isNull());
-    assertThat(nullRarityCount).isGreaterThan(0);
+  private void collectionEntry(int printingId, int quantity) {
+    dsl.insertInto(COLLECTION_ENTRY)
+        .set(COLLECTION_ENTRY.USER_ID, user.getId())
+        .set(COLLECTION_ENTRY.PRINTING_ID, printingId)
+        .set(COLLECTION_ENTRY.QUANTITY, quantity)
+        .execute();
+    dsl.insertInto(COLLECTION_HISTORY_ENTRY)
+        .set(COLLECTION_HISTORY_ENTRY.USER_ID, user.getId())
+        .set(COLLECTION_HISTORY_ENTRY.PRINTING_ID, printingId)
+        .set(COLLECTION_HISTORY_ENTRY.PREVIOUS_QTY, 0)
+        .set(COLLECTION_HISTORY_ENTRY.NEW_QTY, quantity)
+        .execute();
   }
 
   @Nested
-  class AliasProcessing {
+  class FullDataset {
 
-    private int insertTestCard(String name) {
-      dsl.insertInto(CARD)
-          .columns(CARD.NAME, CARD.IS_TWINPACT, CARD.DECK_ZONE)
-          .values(name, false, "main")
-          .onConflict(CARD.NAME)
-          .doNothing()
-          .execute();
-      return dsl.select(CARD.ID).from(CARD).where(CARD.NAME.eq(name)).fetchOne(CARD.ID);
-    }
-
-    private int insertTestPrinting(String officialSiteId, int cardId) {
-      int setId = dsl.select(CARD_SET.ID).from(CARD_SET).limit(1).fetchOne(CARD_SET.ID);
-      dsl.insertInto(PRINTING)
-          .columns(PRINTING.OFFICIAL_SITE_ID, PRINTING.CARD_ID, PRINTING.SET_ID)
-          .values(officialSiteId, cardId, setId)
-          .onConflict(PRINTING.OFFICIAL_SITE_ID)
-          .doNothing()
-          .execute();
-      return dsl.select(PRINTING.ID)
-          .from(PRINTING)
-          .where(PRINTING.OFFICIAL_SITE_ID.eq(officialSiteId))
-          .fetchOne(PRINTING.ID);
+    private Path cardDataFile() throws Exception {
+      Path file = tempDir.resolve("card-data.json");
+      try (InputStream is =
+          getClass().getResourceAsStream("/net/dmcollection/card-data/json/card-data.json")) {
+        Files.copy(is, file);
+      }
+      return file;
     }
 
     @Test
-    void simpleRenamePreservesId() {
-      int cardId = insertTestCard("__test_old_name__");
+    void importsAllTablesAndDerivedData() throws Exception {
+      Path file = cardDataFile();
+      ImportResult result = importService.importCardData(file);
 
-      importService.importCardData(
-          new CardDataJson(
-              List.of(),
-              List.of(),
-              List.of(),
-              List.of(),
-              List.of(new CardDataJson.CardAliasJson("__test_old_name__", "__test_new_name__")),
-              List.of(),
-              List.of(),
-              List.of()));
+      assertThat(result.skipped()).isFalse();
+      JsonNode tables = jsonMapper.readTree(file.toFile()).get("tables");
+      for (Table<?> table : CARD_DATA.getTables()) {
+        int expected = tables.get(table.getName()).size();
+        assertThat(dsl.fetchCount(table)).as(table.getName()).isEqualTo(expected);
+        assertThat(result.changes().get(table.getName()).inserted())
+            .as(table.getName())
+            .isEqualTo(expected);
+      }
+      assertThat(dsl.fetchCount(CARD_SEARCH)).isEqualTo(dsl.fetchCount(CARD));
 
-      assertThat(dsl.fetchCount(CARD, CARD.NAME.eq("__test_old_name__"))).isZero();
-      var renamed = dsl.selectFrom(CARD).where(CARD.NAME.eq("__test_new_name__")).fetchOne();
-      assertThat(renamed).isNotNull();
-      assertThat(renamed.getId()).isEqualTo(cardId);
-
-      // Cleanup
-      dsl.deleteFrom(CARD).where(CARD.ID.eq(cardId)).execute();
-    }
-
-    @Test
-    void aliasForNonexistentCardIsNoOp() {
-      int countBefore = dsl.fetchCount(CARD);
-
-      importService.importCardData(
-          new CardDataJson(
-              List.of(),
-              List.of(),
-              List.of(),
-              List.of(),
-              List.of(new CardDataJson.CardAliasJson("__nonexistent_old__", "__nonexistent_new__")),
-              List.of(),
-              List.of(),
-              List.of()));
-
-      assertThat(dsl.fetchCount(CARD)).isEqualTo(countBefore);
-    }
-
-    @Test
-    void mergePrintingsRePointedToSurvivor() {
-      int oldCardId = insertTestCard("__test_merge_old__");
-      int survivorCardId = insertTestCard("__test_merge_survivor__");
-      int printingId = insertTestPrinting("__test-merge-001__", oldCardId);
-
-      importService.importCardData(
-          new CardDataJson(
-              List.of(),
-              List.of(),
-              List.of(),
-              List.of(),
-              List.of(
-                  new CardDataJson.CardAliasJson("__test_merge_old__", "__test_merge_survivor__")),
-              List.of(),
-              List.of(),
-              List.of()));
-
-      // Old card should be deleted
-      assertThat(dsl.fetchCount(CARD, CARD.ID.eq(oldCardId))).isZero();
-
-      // Printing should now point to survivor
-      var cardId =
-          dsl.selectFrom(PRINTING).where(PRINTING.ID.eq(printingId)).fetchOne(PRINTING.CARD_ID);
-      assertThat(cardId).isEqualTo(survivorCardId);
-
-      // Cleanup
-      dsl.deleteFrom(PRINTING).where(PRINTING.ID.eq(printingId)).execute();
-      dsl.deleteFrom(CARD).where(CARD.ID.eq(survivorCardId)).execute();
-    }
-
-    @Test
-    void mergeHandlesPrivateTagConflict() {
-      int oldCardId = insertTestCard("__test_tag_old__");
-      int survivorCardId = insertTestCard("__test_tag_survivor__");
-
-      // Create a user and private tag
-      UUID userId =
-          dsl.insertInto(APP_USER)
-              .columns(APP_USER.USERNAME, APP_USER.PASSWORD_HASH, APP_USER.DISPLAY_NAME)
-              .values("__test_tag_user__", "hash", "Test")
-              .returning(APP_USER.ID)
-              .fetchOne(APP_USER.ID);
-      int tagId =
-          dsl.insertInto(PRIVATE_TAG)
-              .columns(PRIVATE_TAG.USER_ID, PRIVATE_TAG.NAME)
-              .values(userId, "__test_tag__")
-              .returning(PRIVATE_TAG.ID)
-              .fetchOne(PRIVATE_TAG.ID);
-
-      // Both cards have the same tag
-      dsl.insertInto(CARD_PRIVATE_TAG)
-          .columns(CARD_PRIVATE_TAG.CARD_ID, CARD_PRIVATE_TAG.PRIVATE_TAG_ID)
-          .values(oldCardId, tagId)
-          .execute();
-      dsl.insertInto(CARD_PRIVATE_TAG)
-          .columns(CARD_PRIVATE_TAG.CARD_ID, CARD_PRIVATE_TAG.PRIVATE_TAG_ID)
-          .values(survivorCardId, tagId)
-          .execute();
-
-      importService.importCardData(
-          new CardDataJson(
-              List.of(),
-              List.of(),
-              List.of(),
-              List.of(),
-              List.of(new CardDataJson.CardAliasJson("__test_tag_old__", "__test_tag_survivor__")),
-              List.of(),
-              List.of(),
-              List.of()));
-
-      // Old card deleted, survivor retains tag
-      assertThat(dsl.fetchCount(CARD, CARD.ID.eq(oldCardId))).isZero();
+      // single-sided card with all its parts
+      CardRecord card = dsl.selectFrom(CARD).where(CARD.NAME.eq("天空の守護者グラン・ギューレ")).fetchOne();
+      assertThat(card).isNotNull();
+      assertThat(card.getIsTwinpact()).isFalse();
+      assertThat(card.getSortCost()).isEqualTo(6);
+      assertThat(card.getSortPower()).isEqualTo(9000);
+      assertThat(card.getDeckZone()).isEqualTo("main");
+      assertThat(card.getSortCivilization()).containsExactly(1);
+      var side = dsl.selectFrom(CARD_SIDE).where(CARD_SIDE.CARD_ID.eq(card.getId())).fetchSingle();
+      assertThat(side.getNameReading()).isEqualTo("てんくうのしゅごしゃグラン・ギューレ");
+      assertThat(side.getCivilizationIds()).containsExactly(1);
+      assertThat(side.getCostFilter()).isEqualTo(6);
+      assertThat(jsonMapper.readTree(side.getNameRuby().data()))
+          .isEqualTo(
+              jsonMapper.readTree(
+                  """
+                  [{"text":"天空","ruby":"てんくう"},{"text":"の","ruby":null},
+                   {"text":"守護者","ruby":"しゅごしゃ"},{"text":"グラン・ギューレ","ruby":null}]
+                  """));
       assertThat(
               dsl.fetchCount(
-                  CARD_PRIVATE_TAG,
-                  CARD_PRIVATE_TAG
-                      .CARD_ID
-                      .eq(survivorCardId)
-                      .and(CARD_PRIVATE_TAG.PRIVATE_TAG_ID.eq(tagId))))
+                  CARD_SIDE_CARD_TYPE, CARD_SIDE_CARD_TYPE.CARD_SIDE_ID.eq(side.getId())))
           .isEqualTo(1);
+      var civGroup =
+          dsl.selectFrom(CARD_CIV_GROUP)
+              .where(CARD_CIV_GROUP.CARD_ID.eq(card.getId()))
+              .fetchSingle();
+      assertThat(civGroup.getCivilizationIds()).containsExactly(1);
+      assertThat(civGroup.getCivCount()).isEqualTo(1);
 
-      // Cleanup
-      dsl.deleteFrom(CARD_PRIVATE_TAG).where(CARD_PRIVATE_TAG.CARD_ID.eq(survivorCardId)).execute();
-      dsl.deleteFrom(PRIVATE_TAG).where(PRIVATE_TAG.ID.eq(tagId)).execute();
-      dsl.deleteFrom(CARD).where(CARD.ID.eq(survivorCardId)).execute();
-      dsl.deleteFrom(APP_USER).where(APP_USER.ID.eq(userId)).execute();
-    }
+      // card_search
+      var search =
+          dsl.selectFrom(CARD_SEARCH).where(CARD_SEARCH.CARD_ID.eq(card.getId())).fetchSingle();
+      assertThat(search.getSearchName()).isEqualTo("天空ノ守護者グランギューレ");
+      assertThat(search.getSearchReading()).isEqualTo("テンクウノシュゴシャグランギューレ");
+      assertThat(searchReading("ハザード・オウ禍武斗／禍武斗の轟印")).isEqualTo("ハザードオウカブトカブトノゴウイン");
+      assertThat(searchReading("火 ジョーカード")).isEqualTo("火ジョーカード");
 
-    @Test
-    void mergePrintingSidesRePointedToSurvivorSides() {
-      int oldCardId = insertTestCard("__test_ps_old__");
-      int survivorCardId = insertTestCard("__test_ps_survivor__");
-
-      int oldSideId =
-          dsl.insertInto(CARD_SIDE)
-              .columns(CARD_SIDE.CARD_ID, CARD_SIDE.SIDE_ORDER, CARD_SIDE.NAME)
-              .values(oldCardId, 0, "__old_side__")
-              .returning(CARD_SIDE.ID)
-              .fetchOne(CARD_SIDE.ID);
-      int survivorSideId =
-          dsl.insertInto(CARD_SIDE)
-              .columns(CARD_SIDE.CARD_ID, CARD_SIDE.SIDE_ORDER, CARD_SIDE.NAME)
-              .values(survivorCardId, 0, "__survivor_side__")
-              .returning(CARD_SIDE.ID)
-              .fetchOne(CARD_SIDE.ID);
-
-      int printingId = insertTestPrinting("__test-ps-001__", oldCardId);
-      int printingSideId =
-          dsl.insertInto(PRINTING_SIDE)
-              .columns(PRINTING_SIDE.PRINTING_ID, PRINTING_SIDE.CARD_SIDE_ID)
-              .values(printingId, oldSideId)
-              .returning(PRINTING_SIDE.ID)
-              .fetchOne(PRINTING_SIDE.ID);
-
-      importService.importCardData(
-          new CardDataJson(
-              List.of(),
-              List.of(),
-              List.of(),
-              List.of(),
-              List.of(new CardDataJson.CardAliasJson("__test_ps_old__", "__test_ps_survivor__")),
-              List.of(),
-              List.of(),
-              List.of()));
-
-      assertThat(dsl.fetchCount(CARD, CARD.ID.eq(oldCardId))).isZero();
-      var actualCardSideId =
+      // printing with its abilities
+      var printing = dsl.selectFrom(PRINTING).where(PRINTING.DM_ID.eq("dm01-001")).fetchSingle();
+      assertThat(printing.getTakaratomyId()).isEqualTo("dm01-001");
+      assertThat(printing.getCollectorNumber()).isEqualTo("DM1 1/110");
+      var printingSide =
           dsl.selectFrom(PRINTING_SIDE)
-              .where(PRINTING_SIDE.ID.eq(printingSideId))
-              .fetchOne(PRINTING_SIDE.CARD_SIDE_ID);
-      assertThat(actualCardSideId).isEqualTo(survivorSideId);
+              .where(PRINTING_SIDE.PRINTING_ID.eq(printing.getId()))
+              .fetchSingle();
+      assertThat(
+              dsl.selectFrom(PRINTING_SIDE_ABILITY)
+                  .where(PRINTING_SIDE_ABILITY.PRINTING_SIDE_ID.eq(printingSide.getId()))
+                  .orderBy(PRINTING_SIDE_ABILITY.POSITION)
+                  .fetch(PRINTING_SIDE_ABILITY.POSITION))
+          .containsExactly(0, 1);
+      assertThat(dsl.fetchCount(PRINTING, PRINTING.RARITY_ID.isNull())).isPositive();
+      assertThat(
+              dsl.select(RARITY.NAME)
+                  .from(RARITY)
+                  .orderBy(RARITY.SORT_ORDER)
+                  .limit(1)
+                  .fetchOne(RARITY.NAME))
+          .isEqualTo("C");
 
-      // Cleanup
-      dsl.deleteFrom(PRINTING).where(PRINTING.ID.eq(printingId)).execute();
-      dsl.deleteFrom(CARD).where(CARD.ID.eq(survivorCardId)).execute();
+      // a second import of the same file is skipped
+      assertThat(importService.importCardData(file).skipped()).isTrue();
+      assertThat(dsl.fetchCount(CARD_DATA_IMPORT)).isEqualTo(1);
+    }
+
+    private String searchReading(String cardName) {
+      return dsl.select(CARD_SEARCH.SEARCH_READING)
+          .from(CARD_SEARCH)
+          .join(CARD)
+          .on(CARD.ID.eq(CARD_SEARCH.CARD_ID))
+          .where(CARD.NAME.eq(cardName))
+          .fetchSingle(CARD_SEARCH.SEARCH_READING);
+    }
+  }
+
+  @Nested
+  class Snapshot {
+
+    @Test
+    void insertsUpdatesAndDeletesRows() {
+      importData(Dataset.load("base.json"));
+
+      // A renamed, set code changed, rarity sort orders swapped (needs deferred unique checks),
+      // C removed, D added with a second ability
+      ImportResult result = importData(Dataset.load("snapshot-v2.json"));
+
+      assertThat(cardName(1)).isEqualTo("Card A2");
+      assertThat(cardName(3)).isNull();
+      assertThat(cardName(4)).isEqualTo("Card D");
+      assertThat(dsl.fetchCount(PRINTING)).isEqualTo(3);
+      assertThat(dsl.fetchCount(PRINTING_SIDE_ABILITY)).isEqualTo(4);
+      assertThat(dsl.selectFrom(RARITY).orderBy(RARITY.SORT_ORDER).fetch(RARITY.NAME))
+          .containsExactly("R", "C");
+      assertThat(
+              dsl.select(CARD_SEARCH.SEARCH_NAME)
+                  .from(CARD_SEARCH)
+                  .orderBy(CARD_SEARCH.CARD_ID)
+                  .fetch(CARD_SEARCH.SEARCH_NAME))
+          .containsExactly("carda2", "cardb", "cardd");
+
+      assertThat(result.changes()).containsEntry("card", new TableChanges(1, 1, 1));
+      assertThat(result.changes()).containsEntry("printing", new TableChanges(1, 0, 1));
+      assertThat(result.changes()).containsEntry("rarity", new TableChanges(0, 2, 0));
+      assertThat(result.changes()).containsEntry("ability", new TableChanges(1, 0, 0));
+      // card 3's card_search row went with it (ON DELETE CASCADE)
+      assertThat(result.changes()).containsEntry("card_search", new TableChanges(1, 1, 0));
+      assertThat(dsl.fetchCount(CARD_DATA_IMPORT)).isEqualTo(2);
     }
 
     @Test
-    void mergeSumsDeckVersionEntryQuantities() {
-      int oldCardId = insertTestCard("__test_deck_old__");
-      int survivorCardId = insertTestCard("__test_deck_survivor__");
+    void reimportOfSameContentWritesNothing() {
+      Dataset dataset = Dataset.load("base.json");
+      importData(dataset);
+      var before =
+          dsl.select(CARD.ID, CARD.NAME).from(CARD).orderBy(CARD.ID).fetchMap(CARD.ID, CARD.NAME);
 
-      // Create user → deck → deck_version
-      UUID userId =
-          dsl.insertInto(APP_USER)
-              .columns(APP_USER.USERNAME, APP_USER.PASSWORD_HASH, APP_USER.DISPLAY_NAME)
-              .values("__test_deck_user__", "hash", "Test")
-              .returning(APP_USER.ID)
-              .fetchOne(APP_USER.ID);
-      UUID deckId =
-          dsl.insertInto(DECK)
-              .columns(DECK.USER_ID, DECK.NAME)
-              .values(userId, "__test_deck__")
-              .returning(DECK.ID)
-              .fetchOne(DECK.ID);
-      UUID deckVersionId =
-          dsl.insertInto(DECK_VERSION)
-              .columns(DECK_VERSION.DECK_ID, DECK_VERSION.IS_DRAFT)
-              .values(deckId, true)
-              .returning(DECK_VERSION.ID)
-              .fetchOne(DECK_VERSION.ID);
+      ImportResult result = importData(dataset.dataVersion("2026-12-02"));
 
-      // Both cards in same deck version (no printing specified)
-      dsl.insertInto(DECK_VERSION_ENTRY)
-          .columns(
-              DECK_VERSION_ENTRY.DECK_VERSION_ID,
-              DECK_VERSION_ENTRY.CARD_ID,
-              DECK_VERSION_ENTRY.QUANTITY)
-          .values(deckVersionId, oldCardId, 2)
+      assertThat(result.skipped()).isFalse();
+      assertThat(result.hasChanges()).isFalse();
+      assertThat(dsl.select(CARD.ID, CARD.NAME).from(CARD).fetchMap(CARD.ID, CARD.NAME))
+          .isEqualTo(before);
+    }
+
+    @Test
+    void sameFileIsSkipped() {
+      Path file = Dataset.load("base.json").write(tempDir);
+      importService.importCardData(file);
+
+      ImportResult second = importService.importCardData(file);
+
+      assertThat(second.skipped()).isTrue();
+      assertThat(dsl.fetchCount(CARD_DATA_IMPORT)).isEqualTo(1);
+    }
+
+    @Test
+    void rowWithoutReferencesIsDeletedWithoutRedirect() {
+      importData(
+          Dataset.load("base.json")
+              .addRow("ability", Map.of("id", 2, "text", "unused", "search_text", "unused")));
+
+      importData(Dataset.load("base.json").dataVersion("2026-12-02"));
+
+      assertThat(dsl.select(ABILITY.ID).from(ABILITY).fetch(ABILITY.ID)).containsExactly(1);
+    }
+
+    @Test
+    void ignoresUnknownTablesFieldsAndNextIds() {
+      Dataset dataset = Dataset.load("base.json");
+      dataset.addRow("future_table", Map.of("id", 1, "whatever", "x"));
+      dataset.set("card", 1, "future_column", List.of(1, 2));
+      dataset.field("future_field", Map.of("a", 1));
+      dataset.formatVersion("3.7.0");
+
+      ImportResult result = importData(dataset);
+
+      assertThat(result.changes()).doesNotContainKey("future_table");
+      assertThat(cardName(1)).isEqualTo("Card A");
+    }
+  }
+
+  @Nested
+  class Redirects {
+
+    @Test
+    void skippedVersionsRenameAndMergeCards() {
+      // v1: A, B, C
+      importData(Dataset.load("base.json"));
+      createUserData();
+      int tag = createTag("fav");
+      dsl.insertInto(CARD_PRIVATE_TAG, CARD_PRIVATE_TAG.CARD_ID, CARD_PRIVATE_TAG.PRIVATE_TAG_ID)
+          .values(2, tag)
+          .values(3, tag)
           .execute();
-      dsl.insertInto(DECK_VERSION_ENTRY)
-          .columns(
-              DECK_VERSION_ENTRY.DECK_VERSION_ID,
-              DECK_VERSION_ENTRY.CARD_ID,
-              DECK_VERSION_ENTRY.QUANTITY)
-          .values(deckVersionId, survivorCardId, 3)
-          .execute();
+      deckEntry(2, null, 2);
+      deckEntry(3, null, 1);
+      deckEntry(2, 2, 1);
+      wishlistEntry(2, null, 1);
+      wishlistEntry(3, null, 3);
+      collectionEntry(2, 4);
 
-      importService.importCardData(
-          new CardDataJson(
-              List.of(),
-              List.of(),
-              List.of(),
-              List.of(),
-              List.of(
-                  new CardDataJson.CardAliasJson("__test_deck_old__", "__test_deck_survivor__")),
-              List.of(),
-              List.of(),
-              List.of()));
+      // v2 (never imported): A renamed
+      // v3: B merged into C; B's printing now belongs to C
+      Dataset dataset = Dataset.load("merge-v3.json");
+      ImportResult result = importData(dataset);
 
-      // Old card deleted
-      assertThat(dsl.fetchCount(CARD, CARD.ID.eq(oldCardId))).isZero();
-
-      // Survivor's entry should have summed quantity (2 + 3 = 5)
-      var entryQuantity =
-          dsl.selectFrom(DECK_VERSION_ENTRY)
-              .where(DECK_VERSION_ENTRY.DECK_VERSION_ID.eq(deckVersionId))
-              .and(DECK_VERSION_ENTRY.CARD_ID.eq(survivorCardId))
-              .fetchOne(DECK_VERSION_ENTRY.QUANTITY);
-      assertThat(entryQuantity).isEqualTo(5);
-
-      // Only one entry for this deck version
+      assertThat(result.redirectsApplied()).isEqualTo(1);
+      assertThat(cardName(1)).isEqualTo("Card A renamed");
+      assertThat(cardName(2)).isNull();
       assertThat(
-              dsl.fetchCount(
-                  DECK_VERSION_ENTRY, DECK_VERSION_ENTRY.DECK_VERSION_ID.eq(deckVersionId)))
-          .isEqualTo(1);
+              dsl.select(CARD_PRIVATE_TAG.CARD_ID)
+                  .from(CARD_PRIVATE_TAG)
+                  .where(CARD_PRIVATE_TAG.PRIVATE_TAG_ID.eq(tag))
+                  .fetch(CARD_PRIVATE_TAG.CARD_ID))
+          .containsExactly(3);
+      assertThat(
+              dsl.select(
+                      DECK_VERSION_ENTRY.CARD_ID,
+                      DECK_VERSION_ENTRY.PRINTING_ID,
+                      DECK_VERSION_ENTRY.QUANTITY)
+                  .from(DECK_VERSION_ENTRY)
+                  .orderBy(DECK_VERSION_ENTRY.PRINTING_ID.nullsFirst())
+                  .fetch(r -> r.value1() + "/" + r.value2() + "/" + r.value3()))
+          .containsExactly("3/null/3", "3/2/1");
+      assertThat(
+              dsl.select(WISHLIST_ENTRY.CARD_ID, WISHLIST_ENTRY.QUANTITY)
+                  .from(WISHLIST_ENTRY)
+                  .fetch(r -> r.value1() + "/" + r.value2()))
+          .containsExactly("3/4");
+      assertThat(
+              dsl.select(COLLECTION_ENTRY.QUANTITY)
+                  .from(COLLECTION_ENTRY)
+                  .fetchSingle(COLLECTION_ENTRY.QUANTITY))
+          .isEqualTo(4);
 
-      // Cleanup
-      dsl.deleteFrom(DECK).where(DECK.ID.eq(deckId)).execute();
-      dsl.deleteFrom(CARD).where(CARD.ID.eq(survivorCardId)).execute();
-      dsl.deleteFrom(APP_USER).where(APP_USER.ID.eq(userId)).execute();
+      // applying the cumulative redirects again changes nothing
+      ImportResult again = importData(dataset.dataVersion("2026-12-04"));
+      assertThat(again.redirectsApplied()).isZero();
+      assertThat(again.hasChanges()).isFalse();
+    }
+
+    @Test
+    void printingRedirectMergesUserData() {
+      Dataset dataset = Dataset.load("base.json");
+      importData(dataset);
+      createUserData();
+      int tag = createTag("foil");
+      dsl.insertInto(
+              PRINTING_PRIVATE_TAG,
+              PRINTING_PRIVATE_TAG.PRINTING_ID,
+              PRINTING_PRIVATE_TAG.PRIVATE_TAG_ID)
+          .values(1, tag)
+          .values(2, tag)
+          .execute();
+      collectionEntry(1, 2);
+      collectionEntry(2, 3);
+      deckEntry(1, 1, 2);
+      wishlistEntry(1, 1, 1);
+
+      // printing 1 (card A) turns out to be a duplicate of printing 2 (card B)
+      dataset.removePrinting(1).redirect("printing", 1, 2);
+      ImportResult result = importData(dataset.dataVersion("2026-12-02"));
+
+      assertThat(result.redirectsApplied()).isEqualTo(1);
+      assertThat(dsl.fetchCount(PRINTING, PRINTING.ID.eq(1))).isZero();
+      assertThat(
+              dsl.select(COLLECTION_ENTRY.PRINTING_ID, COLLECTION_ENTRY.QUANTITY)
+                  .from(COLLECTION_ENTRY)
+                  .fetch(r -> r.value1() + "/" + r.value2()))
+          .containsExactly("2/5");
+      assertThat(
+              dsl.select(COLLECTION_HISTORY_ENTRY.PRINTING_ID)
+                  .from(COLLECTION_HISTORY_ENTRY)
+                  .fetch(COLLECTION_HISTORY_ENTRY.PRINTING_ID))
+          .containsOnly(2)
+          .hasSize(2);
+      assertThat(
+              dsl.select(PRINTING_PRIVATE_TAG.PRINTING_ID)
+                  .from(PRINTING_PRIVATE_TAG)
+                  .fetch(PRINTING_PRIVATE_TAG.PRINTING_ID))
+          .containsExactly(2);
+      assertThat(
+              dsl.select(DECK_VERSION_ENTRY.CARD_ID, DECK_VERSION_ENTRY.PRINTING_ID)
+                  .from(DECK_VERSION_ENTRY)
+                  .fetch(r -> r.value1() + "/" + r.value2()))
+          .containsExactly("2/2");
+      assertThat(
+              dsl.select(WISHLIST_ENTRY.CARD_ID, WISHLIST_ENTRY.PRINTING_ID)
+                  .from(WISHLIST_ENTRY)
+                  .fetch(r -> r.value1() + "/" + r.value2()))
+          .containsExactly("2/2");
+    }
+
+    @Test
+    void chainedRedirectsAreFollowed() {
+      Dataset dataset = Dataset.load("base.json");
+      importData(dataset);
+      createUserData();
+      collectionEntry(1, 1);
+
+      // 1 → 4 (a version this consumer skipped), then 4 → 2
+      dataset.removePrinting(1).redirect("printing", 1, 4).redirect("printing", 4, 2);
+      importData(dataset.dataVersion("2026-12-02"));
+
+      assertThat(
+              dsl.select(COLLECTION_ENTRY.PRINTING_ID)
+                  .from(COLLECTION_ENTRY)
+                  .fetchSingle(COLLECTION_ENTRY.PRINTING_ID))
+          .isEqualTo(2);
+    }
+
+    @Test
+    void removingReferencedPrintingWithoutRedirectFails() {
+      Dataset dataset = Dataset.load("base.json");
+      importData(dataset);
+      createUserData();
+      collectionEntry(3, 1);
+
+      dataset.removePrinting(3).dataVersion("2026-12-02");
+
+      assertThatThrownBy(() -> importInSavepoint(dataset))
+          .isInstanceOf(CardDataImportException.class)
+          .hasMessageContaining("printing")
+          .hasMessageContaining("still referenced");
+      assertThat(dsl.fetchCount(PRINTING)).isEqualTo(3);
+      assertThat(dsl.fetchCount(CARD_DATA_IMPORT)).isEqualTo(1);
+    }
+
+    @Test
+    void redirectTargetMissingFromSnapshotFails() {
+      Dataset dataset = Dataset.load("base.json");
+      importData(dataset);
+
+      dataset.removePrinting(1).redirect("printing", 1, 99).dataVersion("2026-12-02");
+
+      assertThatThrownBy(() -> importData(dataset))
+          .isInstanceOf(CardDataImportException.class)
+          .hasMessageContaining("99");
+    }
+  }
+
+  @Nested
+  class Rejected {
+
+    @Test
+    void unsupportedMajorVersions() {
+      for (String version : List.of("2.5.0", "4.0.0")) {
+        var dataset = Dataset.load("base.json").formatVersion(version);
+        assertThatThrownBy(() -> importData(dataset))
+            .isInstanceOf(CardDataImportException.class)
+            .hasMessageContaining(version);
+      }
+    }
+
+    @Test
+    void missingTable() {
+      var dataset = Dataset.load("base.json").withoutTable("soul");
+      assertThatThrownBy(() -> importData(dataset))
+          .isInstanceOf(CardDataImportException.class)
+          .hasMessageContaining("soul");
+    }
+  }
+
+  /** Pre-v3 card data: ids differ from the dataset's, and there is no card_data_import row. */
+  @Nested
+  class LegacyIds {
+
+    private static final int LEGACY_SET = 9;
+    private static final int LEGACY_ABILITY = 40;
+
+    /** Lookups with ids that differ from the dataset's. */
+    private void legacyLookups() {
+      dsl.insertInto(PRODUCT_TYPE)
+          .set(PRODUCT_TYPE.ID, 7)
+          .set(PRODUCT_TYPE.NAME, "expansion")
+          .execute();
+      dsl.insertInto(CARD_SET)
+          .set(CARD_SET.ID, LEGACY_SET)
+          .set(CARD_SET.NAME, "DM-01")
+          .set(CARD_SET.CODE, "dm01")
+          .set(CARD_SET.RELEASE_DATE, LocalDate.of(2002, 5, 30))
+          .set(CARD_SET.PRODUCT_TYPE_ID, 7)
+          .execute();
+      dsl.insertInto(ABILITY)
+          .set(ABILITY.ID, LEGACY_ABILITY)
+          .set(ABILITY.TEXT, "ブロッカー")
+          .set(ABILITY.SEARCH_TEXT, "ブロッカー")
+          .execute();
+    }
+
+    /** A card with one side (id = card id + 1000) and its card_search row. */
+    private void legacyCard(int id, String name) {
+      dsl.insertInto(CARD).set(CARD.ID, id).set(CARD.NAME, name).execute();
+      dsl.insertInto(CARD_SIDE)
+          .set(CARD_SIDE.ID, id + 1000)
+          .set(CARD_SIDE.CARD_ID, id)
+          .set(CARD_SIDE.SIDE_ORDER, 0)
+          .set(CARD_SIDE.NAME, name)
+          .execute();
+      dsl.insertInto(CARD_SEARCH)
+          .set(CARD_SEARCH.CARD_ID, id)
+          .set(CARD_SEARCH.SEARCH_NAME, name)
+          .set(CARD_SEARCH.SEARCH_READING, name)
+          .execute();
+    }
+
+    /** A printing with one side (id = printing id + 1000) that has the legacy ability. */
+    private void legacyPrinting(int id, int cardId, String dmId) {
+      dsl.insertInto(PRINTING)
+          .set(PRINTING.ID, id)
+          .set(PRINTING.CARD_ID, cardId)
+          .set(PRINTING.SET_ID, LEGACY_SET)
+          .set(PRINTING.DM_ID, dmId)
+          .set(PRINTING.TAKARATOMY_ID, dmId)
+          .execute();
+      dsl.insertInto(PRINTING_SIDE)
+          .set(PRINTING_SIDE.ID, id + 1000)
+          .set(PRINTING_SIDE.PRINTING_ID, id)
+          .set(PRINTING_SIDE.CARD_SIDE_ID, cardId + 1000)
+          .execute();
+      dsl.insertInto(PRINTING_SIDE_ABILITY)
+          .set(PRINTING_SIDE_ABILITY.PRINTING_SIDE_ID, id + 1000)
+          .set(PRINTING_SIDE_ABILITY.ABILITY_ID, LEGACY_ABILITY)
+          .set(PRINTING_SIDE_ABILITY.POSITION, 0)
+          .execute();
+    }
+
+    /** Legacy cards "Card A"-"Card C" with ids 1-3 and their printings dm01-00x with ids 1-3. */
+    private void legacyBase() {
+      legacyLookups();
+      for (int id = 1; id <= 3; id++) {
+        legacyCard(id, "Card " + (char) ('A' + id - 1));
+        legacyPrinting(id, id, "dm01-%03d".formatted(id));
+      }
+    }
+
+    private List<String> collection() {
+      return dsl.select(COLLECTION_ENTRY.PRINTING_ID, COLLECTION_ENTRY.QUANTITY)
+          .from(COLLECTION_ENTRY)
+          .orderBy(COLLECTION_ENTRY.PRINTING_ID)
+          .fetch(r -> r.value1() + "/" + r.value2());
+    }
+
+    private List<String> deckEntries() {
+      return dsl.select(
+              DECK_VERSION_ENTRY.CARD_ID,
+              DECK_VERSION_ENTRY.PRINTING_ID,
+              DECK_VERSION_ENTRY.QUANTITY)
+          .from(DECK_VERSION_ENTRY)
+          .orderBy(DECK_VERSION_ENTRY.CARD_ID, DECK_VERSION_ENTRY.PRINTING_ID)
+          .fetch(r -> r.value1() + "/" + r.value2() + "/" + r.value3());
+    }
+
+    private Map<Integer, String> cards() {
+      return dsl.select(CARD.ID, CARD.NAME)
+          .from(CARD)
+          .orderBy(CARD.ID)
+          .fetchMap(CARD.ID, CARD.NAME);
+    }
+
+    @Test
+    void remapsIdsAndKeepsUserData() {
+      // ids permuted against the dataset, so the remap has to avoid collisions
+      legacyLookups();
+      legacyCard(1, "Card B");
+      legacyCard(2, "Card C");
+      legacyCard(3, "Card A");
+      legacyPrinting(1, 2, "dm01-003");
+      legacyPrinting(2, 3, "dm01-001");
+      legacyPrinting(3, 1, "dm01-002");
+      createUserData();
+      int tag = createTag("fav");
+      collectionEntry(2, 4); // dm01-001
+      collectionEntry(3, 1); // dm01-002
+      deckEntry(3, 2, 2); // Card A, dm01-001
+      deckEntry(1, null, 1); // Card B, any printing
+      wishlistEntry(2, 1, 1); // Card C, dm01-003
+      dsl.insertInto(CARD_PRIVATE_TAG, CARD_PRIVATE_TAG.CARD_ID, CARD_PRIVATE_TAG.PRIVATE_TAG_ID)
+          .values(3, tag)
+          .execute();
+      dsl.insertInto(
+              PRINTING_PRIVATE_TAG,
+              PRINTING_PRIVATE_TAG.PRINTING_ID,
+              PRINTING_PRIVATE_TAG.PRIVATE_TAG_ID)
+          .values(2, tag)
+          .execute();
+
+      Path file = Dataset.load("base.json").write(tempDir);
+      ImportResult result = importService.importCardData(file);
+
+      assertThat(result.skipped()).isFalse();
+      assertThat(cards())
+          .containsExactly(entry(1, "Card A"), entry(2, "Card B"), entry(3, "Card C"));
+      assertThat(
+              dsl.select(PRINTING.ID, PRINTING.DM_ID, PRINTING.CARD_ID)
+                  .from(PRINTING)
+                  .orderBy(PRINTING.ID)
+                  .fetch(r -> r.value1() + "/" + r.value2() + "/" + r.value3()))
+          .containsExactly("1/dm01-001/1", "2/dm01-002/2", "3/dm01-003/3");
+      assertThat(collection()).containsExactly("1/4", "2/1");
+      assertThat(
+              dsl.select(COLLECTION_HISTORY_ENTRY.PRINTING_ID)
+                  .from(COLLECTION_HISTORY_ENTRY)
+                  .orderBy(COLLECTION_HISTORY_ENTRY.PRINTING_ID)
+                  .fetch(COLLECTION_HISTORY_ENTRY.PRINTING_ID))
+          .containsExactly(1, 2);
+      assertThat(deckEntries()).containsExactly("1/1/2", "2/null/1");
+      assertThat(
+              dsl.select(WISHLIST_ENTRY.CARD_ID, WISHLIST_ENTRY.PRINTING_ID)
+                  .from(WISHLIST_ENTRY)
+                  .fetch(r -> r.value1() + "/" + r.value2()))
+          .containsExactly("3/3");
+      assertThat(dsl.fetchSingle(CARD_PRIVATE_TAG).getCardId()).isEqualTo(1);
+      assertThat(dsl.fetchSingle(PRINTING_PRIVATE_TAG).getPrintingId()).isEqualTo(1);
+
+      // the other tables hold exactly the dataset rows
+      assertThat(dsl.select(ABILITY.ID).from(ABILITY).fetch(ABILITY.ID)).containsExactly(1);
+      assertThat(dsl.select(CARD_SET.ID).from(CARD_SET).fetch(CARD_SET.ID)).containsExactly(1);
+      assertThat(dsl.select(CARD_SIDE.ID).from(CARD_SIDE).orderBy(CARD_SIDE.ID).fetch(CARD_SIDE.ID))
+          .containsExactly(1, 2, 3);
+      assertThat(
+              dsl.select(PRINTING_SIDE.ID)
+                  .from(PRINTING_SIDE)
+                  .orderBy(PRINTING_SIDE.ID)
+                  .fetch(PRINTING_SIDE.ID))
+          .containsExactly(1, 2, 3);
+      assertThat(
+              dsl.select(CARD_SEARCH.SEARCH_NAME)
+                  .from(CARD_SEARCH)
+                  .orderBy(CARD_SEARCH.CARD_ID)
+                  .fetch(CARD_SEARCH.SEARCH_NAME))
+          .containsExactly("carda", "cardb", "cardc");
+      assertThat(dsl.fetchCount(CARD_DATA_IMPORT)).isEqualTo(1);
+
+      assertThat(importService.importCardData(file).skipped()).isTrue();
+    }
+
+    @Test
+    void orphanedRenamedCardIsMergedThroughItsDeckEntries() {
+      // "Card A" was renamed from "Old A". The old importer moved the printing to a new card and
+      // left "Old A" behind with the user data that pointed at it.
+      legacyLookups();
+      legacyCard(10, "Old A");
+      legacyCard(11, "Card A");
+      legacyCard(12, "Card B");
+      legacyCard(13, "Card C");
+      legacyPrinting(21, 11, "dm01-001");
+      legacyPrinting(22, 12, "dm01-002");
+      legacyPrinting(23, 13, "dm01-003");
+      createUserData();
+      int tag = createTag("fav");
+      collectionEntry(21, 2);
+      deckEntry(10, 21, 1);
+      deckEntry(11, 21, 2);
+      dsl.insertInto(CARD_PRIVATE_TAG, CARD_PRIVATE_TAG.CARD_ID, CARD_PRIVATE_TAG.PRIVATE_TAG_ID)
+          .values(10, tag)
+          .execute();
+
+      importData(Dataset.load("base.json"));
+
+      assertThat(cards())
+          .containsExactly(entry(1, "Card A"), entry(2, "Card B"), entry(3, "Card C"));
+      assertThat(collection()).containsExactly("1/2");
+      assertThat(deckEntries()).containsExactly("1/1/3");
+      assertThat(dsl.fetchSingle(CARD_PRIVATE_TAG).getCardId()).isEqualTo(1);
+    }
+
+    @Test
+    void renamedCardIsResolvedThroughItsPrintings() {
+      legacyLookups();
+      legacyCard(5, "Old B");
+      legacyCard(7, "Card A");
+      legacyCard(9, "Card C");
+      legacyPrinting(6, 5, "dm01-002");
+      legacyPrinting(8, 7, "dm01-001");
+      legacyPrinting(10, 9, "dm01-003");
+      createUserData();
+      collectionEntry(6, 1);
+      deckEntry(5, 6, 1);
+
+      importData(Dataset.load("base.json"));
+
+      assertThat(cards())
+          .containsExactly(entry(1, "Card A"), entry(2, "Card B"), entry(3, "Card C"));
+      assertThat(collection()).containsExactly("2/1");
+      assertThat(deckEntries()).containsExactly("2/2/1");
+    }
+
+    @Test
+    void deckEntryFollowsTheCardOfItsPrinting() {
+      legacyBase();
+      createUserData();
+      deckEntry(1, 2, 1); // Card A with a printing of Card B
+      deckEntry(2, 2, 2);
+
+      importData(Dataset.load("base.json"));
+
+      assertThat(deckEntries()).containsExactly("2/2/3");
+    }
+
+    @Test
+    void unreferencedRowsMissingFromTheDatasetAreDeleted() {
+      legacyBase();
+      legacyCard(50, "Gone");
+      legacyCard(51, "Lonely");
+      legacyPrinting(60, 50, "dm99-001");
+
+      importData(Dataset.load("base.json"));
+
+      assertThat(cards()).containsOnlyKeys(1, 2, 3);
+      assertThat(dsl.select(PRINTING.DM_ID).from(PRINTING).fetch(PRINTING.DM_ID))
+          .containsExactlyInAnyOrder("dm01-001", "dm01-002", "dm01-003");
+    }
+
+    @Test
+    void referencedRowsMissingFromTheDatasetAbort() {
+      legacyBase();
+      legacyCard(50, "Gone");
+      legacyCard(51, "Lost");
+      legacyPrinting(60, 50, "dm99-001");
+      createUserData();
+      collectionEntry(60, 1);
+      wishlistEntry(51, null, 1);
+      var before = cards();
+
+      var dataset = Dataset.load("base.json");
+      assertThatThrownBy(() -> importInSavepoint(dataset))
+          .isInstanceOf(CardDataImportException.class)
+          .hasMessageContaining("dm99-001")
+          .hasMessageContaining("'Lost'")
+          .hasMessageNotContaining("'Gone'");
+      assertThat(cards()).isEqualTo(before);
+      assertThat(dsl.fetchCount(PRINTING)).isEqualTo(4);
+      assertThat(dsl.fetchCount(CARD_DATA_IMPORT)).isZero();
     }
   }
 }

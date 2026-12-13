@@ -1,6 +1,6 @@
 package net.dmcollection.server.card.internal.query;
 
-import static net.dmcollection.server.jooq.generated.tables.CardCivGroup.CARD_CIV_GROUP;
+import static net.dmcollection.server.jooq.generated.card_data.tables.CardCivGroup.CARD_CIV_GROUP;
 import static org.jooq.impl.DSL.arrayOverlap;
 import static org.jooq.impl.DSL.noCondition;
 import static org.jooq.impl.DSL.not;

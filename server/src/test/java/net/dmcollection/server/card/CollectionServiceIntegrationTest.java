@@ -2,8 +2,8 @@ package net.dmcollection.server.card;
 
 import static net.dmcollection.server.card.Civilization.ZERO;
 import static net.dmcollection.server.card.serialization.collection.V2Importer.HISTORY_LABEL_IMPORT;
-import static net.dmcollection.server.jooq.generated.Tables.COLLECTION_ENTRY;
-import static net.dmcollection.server.jooq.generated.Tables.COLLECTION_HISTORY_ENTRY;
+import static net.dmcollection.server.jooq.generated.public_.Tables.COLLECTION_ENTRY;
+import static net.dmcollection.server.jooq.generated.public_.Tables.COLLECTION_HISTORY_ENTRY;
 import static net.dmcollection.server.testutils.SearchBuilder.search;
 import static org.assertj.core.api.Assertions.assertThat;
 

@@ -1,6 +1,6 @@
 package net.dmcollection.server.card.internal.query;
 
-import static net.dmcollection.server.jooq.generated.tables.Card.CARD;
+import static net.dmcollection.server.jooq.generated.card_data.tables.Card.CARD;
 import static org.jooq.impl.DSL.noCondition;
 
 import net.dmcollection.server.card.internal.SearchFilter.FilterState;

@@ -1,22 +1,24 @@
 package net.dmcollection.server.testutils;
 
-import static net.dmcollection.server.jooq.generated.Tables.ABILITY;
-import static net.dmcollection.server.jooq.generated.Tables.CARD;
-import static net.dmcollection.server.jooq.generated.Tables.CARD_CIV_GROUP;
-import static net.dmcollection.server.jooq.generated.Tables.CARD_SET;
-import static net.dmcollection.server.jooq.generated.Tables.CARD_SIDE;
-import static net.dmcollection.server.jooq.generated.Tables.CARD_SIDE_CARD_TYPE;
-import static net.dmcollection.server.jooq.generated.Tables.CARD_SIDE_RACE;
-import static net.dmcollection.server.jooq.generated.Tables.CARD_TYPE;
-import static net.dmcollection.server.jooq.generated.Tables.COLLECTION_ENTRY;
-import static net.dmcollection.server.jooq.generated.Tables.PRINTING;
-import static net.dmcollection.server.jooq.generated.Tables.PRINTING_SIDE;
-import static net.dmcollection.server.jooq.generated.Tables.PRINTING_SIDE_ABILITY;
-import static net.dmcollection.server.jooq.generated.Tables.PRODUCT_TYPE;
-import static net.dmcollection.server.jooq.generated.Tables.RACE;
-import static net.dmcollection.server.jooq.generated.Tables.RARITY;
-import static net.dmcollection.server.jooq.generated.Tables.SET_GROUP;
-import static org.assertj.core.api.Assertions.assertThat;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.ABILITY;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.CARD;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.CARD_CIV_GROUP;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.CARD_SET;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.CARD_SIDE;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.CARD_SIDE_CARD_TYPE;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.CARD_SIDE_RACE;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.CARD_TYPE;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.PRINTING;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.PRINTING_SIDE;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.PRINTING_SIDE_ABILITY;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.PRODUCT_TYPE;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.RACE;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.RARITY;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.SET_GROUP;
+import static net.dmcollection.server.jooq.generated.public_.Tables.CARD_SEARCH;
+import static net.dmcollection.server.jooq.generated.public_.Tables.COLLECTION_ENTRY;
+import static org.jooq.impl.DSL.coalesce;
+import static org.jooq.impl.DSL.max;
 
 import java.time.LocalDate;
 import java.util.Collection;
@@ -28,22 +30,28 @@ import net.dmcollection.server.card.RarityCode;
 import net.dmcollection.server.card.internal.query.CardTypeResolver;
 import net.dmcollection.server.card.internal.query.NameNormalizer;
 import net.dmcollection.server.card.internal.query.NameNormalizer.SideName;
-import net.dmcollection.server.jooq.generated.tables.records.AbilityRecord;
-import net.dmcollection.server.jooq.generated.tables.records.CardCivGroupRecord;
-import net.dmcollection.server.jooq.generated.tables.records.CardRecord;
-import net.dmcollection.server.jooq.generated.tables.records.CardSetRecord;
-import net.dmcollection.server.jooq.generated.tables.records.CardSideCardTypeRecord;
-import net.dmcollection.server.jooq.generated.tables.records.CardSideRaceRecord;
-import net.dmcollection.server.jooq.generated.tables.records.CardSideRecord;
-import net.dmcollection.server.jooq.generated.tables.records.CollectionEntryRecord;
-import net.dmcollection.server.jooq.generated.tables.records.PrintingRecord;
-import net.dmcollection.server.jooq.generated.tables.records.PrintingSideAbilityRecord;
-import net.dmcollection.server.jooq.generated.tables.records.PrintingSideRecord;
-import net.dmcollection.server.jooq.generated.tables.records.ProductTypeRecord;
-import net.dmcollection.server.jooq.generated.tables.records.RarityRecord;
-import net.dmcollection.server.jooq.generated.tables.records.SetGroupRecord;
+import net.dmcollection.server.jooq.generated.card_data.tables.records.AbilityRecord;
+import net.dmcollection.server.jooq.generated.card_data.tables.records.CardCivGroupRecord;
+import net.dmcollection.server.jooq.generated.card_data.tables.records.CardRecord;
+import net.dmcollection.server.jooq.generated.card_data.tables.records.CardSetRecord;
+import net.dmcollection.server.jooq.generated.card_data.tables.records.CardSideCardTypeRecord;
+import net.dmcollection.server.jooq.generated.card_data.tables.records.CardSideRaceRecord;
+import net.dmcollection.server.jooq.generated.card_data.tables.records.CardSideRecord;
+import net.dmcollection.server.jooq.generated.card_data.tables.records.CardTypeRecord;
+import net.dmcollection.server.jooq.generated.card_data.tables.records.PrintingRecord;
+import net.dmcollection.server.jooq.generated.card_data.tables.records.PrintingSideAbilityRecord;
+import net.dmcollection.server.jooq.generated.card_data.tables.records.PrintingSideRecord;
+import net.dmcollection.server.jooq.generated.card_data.tables.records.ProductTypeRecord;
+import net.dmcollection.server.jooq.generated.card_data.tables.records.RaceRecord;
+import net.dmcollection.server.jooq.generated.card_data.tables.records.RarityRecord;
+import net.dmcollection.server.jooq.generated.card_data.tables.records.SetGroupRecord;
+import net.dmcollection.server.jooq.generated.public_.tables.records.CollectionEntryRecord;
+import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.JSONB;
+import org.jooq.Table;
+import org.jooq.TableField;
+import org.jooq.TableRecord;
 import org.jspecify.annotations.NonNull;
 
 public class DbWriter {
@@ -54,6 +62,30 @@ public class DbWriter {
     this.db = db;
   }
 
+  /**
+   * Returns the id of the row matching {@code key} after updating it from {@code record}, or
+   * inserts {@code record} under a new id.
+   */
+  private <R extends TableRecord<R>> int upsert(
+      Table<R> table, TableField<R, Integer> idField, Condition key, R entity) {
+    Integer existing = db.select(idField).from(table).where(key).fetchOne(idField);
+    if (existing != null) {
+      db.update(table).set(entity).where(idField.eq(existing)).execute();
+      return existing;
+    }
+    int id = nextId(table, idField);
+    entity.set(idField, id);
+    db.insertInto(table).set(entity).execute();
+    return id;
+  }
+
+  /** The next free id of a card_data table; tests run sequentially. */
+  private int nextId(Table<?> table, TableField<?, Integer> idField) {
+    Integer id =
+        db.select(coalesce(max(idField), 0).plus(1)).from(table).fetchOne(0, Integer.class);
+    return id == null ? 1 : id;
+  }
+
   public int upsertSetGroup(String name, int sortOrder) {
     var table = SET_GROUP;
     Integer existing =
@@ -62,9 +94,10 @@ public class DbWriter {
             .where(table.NAME.eq(name).and(table.SORT_ORDER.eq(sortOrder)))
             .fetchOne(table.ID);
     if (existing == null) {
-      var group = new SetGroupRecord().setName(name).setSortOrder(sortOrder);
-      Integer id = db.insertInto(table).set(group).returningResult(table.ID).fetchOne(table.ID);
-      assertThat(id).isNotNull();
+      int id = nextId(table, table.ID);
+      db.insertInto(table)
+          .set(new SetGroupRecord().setId(id).setName(name).setSortOrder(sortOrder))
+          .execute();
       return id;
     }
     return existing;
@@ -93,63 +126,37 @@ public class DbWriter {
             .setReleaseDate(release)
             .setProductTypeId(typeId)
             .setSetGroupId(groupId);
-    Integer id =
-        db.insertInto(table)
-            .set(cardSet)
-            .onConflict(table.CODE)
-            .doUpdate()
-            .set(cardSet)
-            .returningResult(table.ID)
-            .fetchOne(table.ID);
-    assertThat(id).isNotNull();
-    return id;
+    return upsert(table, table.ID, table.CODE.eq(setCode), cardSet);
   }
 
   public int upsertRace(String race) {
-    var r = RACE;
-    Integer id =
-        db.insertInto(r)
-            .set(r.NAME, race)
-            .onConflict(r.NAME)
-            .doUpdate()
-            .set(r.NAME, race)
-            .returningResult(r.ID)
-            .fetchOne(r.ID);
-    assertThat(id).isNotNull();
-    return id;
+    return upsert(RACE, RACE.ID, RACE.NAME.eq(race), new RaceRecord().setName(race));
   }
 
   private int upsertCardType(String cardType) {
-    var ct = CARD_TYPE;
-    Integer id =
-        db.insertInto(ct)
-            .set(ct.NAME, cardType)
-            .onConflict(ct.NAME)
-            .doUpdate()
-            .set(ct.NAME, cardType)
-            .returningResult(ct.ID)
-            .fetchOne(ct.ID);
-    assertThat(id).isNotNull();
-    return id;
+    return upsert(
+        CARD_TYPE,
+        CARD_TYPE.ID,
+        CARD_TYPE.NAME.eq(cardType),
+        new CardTypeRecord().setName(cardType));
   }
 
   private void addTypeToSide(String cardType, int cardSideId, int position) {
     int typeId = upsertCardType(cardType);
+    var table = CARD_SIDE_CARD_TYPE;
+    db.deleteFrom(table)
+        .where(table.CARD_SIDE_ID.eq(cardSideId), table.POSITION.eq(position))
+        .execute();
     var rel = new CardSideCardTypeRecord();
     rel.setCardSideId(cardSideId).setCardTypeId(typeId).setPosition(position);
-    var table = CARD_SIDE_CARD_TYPE;
-    db.insertInto(table)
-        .set(rel)
-        .onConflict(table.CARD_SIDE_ID, table.POSITION)
-        .doUpdate()
-        .set(rel)
-        .execute();
+    db.insertInto(table).set(rel).execute();
   }
 
   private void addRaceToSide(String race, int cardSideId, int position) {
     int raceId = upsertRace(race);
     var rel = new CardSideRaceRecord();
     rel.setCardSideId(cardSideId).setRaceId(raceId).setPosition(position);
+    // conflict target is the (non-deferrable) primary key
     db.insertInto(CARD_SIDE_RACE)
         .set(rel)
         .onConflict(CARD_SIDE_RACE.RACE_ID, CARD_SIDE_RACE.CARD_SIDE_ID)
@@ -158,49 +165,25 @@ public class DbWriter {
   }
 
   public void addAbility(int printingSideId, String text, int position, int indent) {
-    var a = ABILITY;
-    var ability = new AbilityRecord();
-    ability.setText(text);
-    ability.setSearchText(text);
-    Integer id =
-        db.insertInto(a)
-            .set(ability)
-            .onConflict(a.TEXT)
-            .doUpdate()
-            .set(ability)
-            .returningResult(a.ID)
-            .fetchOne(a.ID);
-    assertThat(id).isNotNull();
+    var ability = new AbilityRecord().setText(text).setSearchText(text);
+    int id = upsert(ABILITY, ABILITY.ID, ABILITY.TEXT.eq(text), ability);
 
     var table = PRINTING_SIDE_ABILITY;
+    db.deleteFrom(table)
+        .where(table.PRINTING_SIDE_ID.eq(printingSideId), table.POSITION.eq(position))
+        .execute();
     var sideAbility =
         new PrintingSideAbilityRecord()
             .setPrintingSideId(printingSideId)
             .setAbilityId(id)
             .setPosition(position)
             .setIndentLevel(indent);
-    db.insertInto(table)
-        .set(sideAbility)
-        .onConflict(table.PRINTING_SIDE_ID, table.POSITION)
-        .doUpdate()
-        .set(sideAbility)
-        .execute();
+    db.insertInto(table).set(sideAbility).execute();
   }
 
   public int upsertProductType(String typeName) {
-    ProductTypeRecord productType = new ProductTypeRecord();
-    productType.setName(typeName);
     var pt = PRODUCT_TYPE;
-    Integer id =
-        db.insertInto(pt)
-            .set(productType)
-            .onConflict(pt.NAME)
-            .doUpdate()
-            .set(productType)
-            .returningResult(pt.ID)
-            .fetchOne(pt.ID);
-    assertThat(id).isNotNull();
-    return id;
+    return upsert(pt, pt.ID, pt.NAME.eq(typeName), new ProductTypeRecord().setName(typeName));
   }
 
   private int upsertRarity(RarityCode rarityCode) {
@@ -210,14 +193,14 @@ public class DbWriter {
     var r = RARITY;
     Integer existing = db.select(r.ID).from(r).where(r.NAME.eq(rarityCode.name())).fetchOne(r.ID);
     if (existing != null) return existing;
-    RarityRecord rarity = new RarityRecord();
-    rarity
-        .setName(rarityCode.toString())
-        .setSortOrder(rarityCode.ordinal())
-        .setDescription(rarity.toString());
-
-    Integer id = db.insertInto(r).set(rarity).returningResult(r.ID).fetchOne(r.ID);
-    assertThat(id).isNotNull();
+    int id = nextId(r, r.ID);
+    db.insertInto(r)
+        .set(
+            new RarityRecord()
+                .setId(id)
+                .setName(rarityCode.toString())
+                .setSortOrder(rarityCode.ordinal()))
+        .execute();
     return id;
   }
 
@@ -236,27 +219,18 @@ public class DbWriter {
         .execute();
   }
 
-  public int upsertPrinting(
-      int cardId, int setId, String officialId, String idText, RarityCode rarity) {
+  public int upsertPrinting(int cardId, int setId, String dmId, String idText, RarityCode rarity) {
     var table = PRINTING;
     Integer rarityId = rarity == null || rarity == RarityCode.NONE ? null : upsertRarity(rarity);
     var printing =
         new PrintingRecord()
             .setCardId(cardId)
             .setSetId(setId)
-            .setOfficialSiteId(officialId)
+            .setDmId(dmId)
+            .setTakaratomyId(dmId)
             .setCollectorNumber(idText)
             .setRarityId(rarityId);
-    Integer id =
-        db.insertInto(table)
-            .set(printing)
-            .onConflict(table.OFFICIAL_SITE_ID)
-            .doUpdate()
-            .set(printing)
-            .returningResult(table.ID)
-            .fetchOne(table.ID);
-    assertThat(id).isNotNull();
-    return id;
+    return upsert(table, table.ID, table.DM_ID.eq(dmId), printing);
   }
 
   public int upsertPrintingSide(
@@ -268,16 +242,11 @@ public class DbWriter {
             .setCardSideId(cardSideId)
             .setFlavorText(flavorText)
             .setImageFilename(imageFileName);
-    Integer id =
-        db.insertInto(table)
-            .set(side)
-            .onConflict(table.PRINTING_ID, table.CARD_SIDE_ID)
-            .doUpdate()
-            .set(side)
-            .returningResult(table.ID)
-            .fetchOne(table.ID);
-    assertThat(id).isNotNull();
-    return id;
+    return upsert(
+        table,
+        table.ID,
+        table.PRINTING_ID.eq(printingId).and(table.CARD_SIDE_ID.eq(cardSideId)),
+        side);
   }
 
   public int upsertCardSide(
@@ -313,15 +282,8 @@ public class DbWriter {
         .setCivilizationIds(civIds);
 
     var table = CARD_SIDE;
-    Integer id =
-        db.insertInto(table)
-            .set(side)
-            .onConflict(table.CARD_ID, table.SIDE_ORDER)
-            .doUpdate()
-            .set(side)
-            .returningResult(table.ID)
-            .fetchOne(table.ID);
-    assertThat(id).isNotNull();
+    int id =
+        upsert(table, table.ID, table.CARD_ID.eq(cardId).and(table.SIDE_ORDER.eq(position)), side);
 
     if (cardTypes != null) {
       for (int i = 0; i < cardTypes.size(); i++) {
@@ -340,10 +302,16 @@ public class DbWriter {
   }
 
   public void updateSearchColumns(int cardId, String cardName, List<SideName> sides) {
-    db.update(CARD)
-        .set(CARD.SEARCH_NAME, NameNormalizer.normalize(cardName))
-        .set(CARD.SEARCH_READING, NameNormalizer.reading(sides))
-        .where(CARD.ID.eq(cardId))
+    String searchName = NameNormalizer.normalize(cardName);
+    String searchReading = NameNormalizer.reading(sides);
+    db.insertInto(CARD_SEARCH)
+        .set(CARD_SEARCH.CARD_ID, cardId)
+        .set(CARD_SEARCH.SEARCH_NAME, searchName)
+        .set(CARD_SEARCH.SEARCH_READING, searchReading)
+        .onConflict(CARD_SEARCH.CARD_ID)
+        .doUpdate()
+        .set(CARD_SEARCH.SEARCH_NAME, searchName)
+        .set(CARD_SEARCH.SEARCH_READING, searchReading)
         .execute();
   }
 
@@ -359,6 +327,7 @@ public class DbWriter {
           civsWithoutZero(civs.stream().flatMap(Collection::stream).collect(Collectors.toSet()));
       var group =
           new CardCivGroupRecord()
+              .setId(nextId(table, table.ID))
               .setCardId(cardId)
               .setCivilizationIds(civIds)
               .setIncludesColorlessSide(includesColorlessSide);
@@ -369,6 +338,7 @@ public class DbWriter {
         var civIds = civsWithoutZero(sideCivs);
         var group =
             new CardCivGroupRecord()
+                .setId(nextId(table, table.ID))
                 .setCardId(cardId)
                 .setCivilizationIds(civIds)
                 .setIncludesColorlessSide(civIds.length == 0);
@@ -396,16 +366,7 @@ public class DbWriter {
         .setSortPowerModifier(sortPowerModifier)
         .setSortCivilization(sortCivilization)
         .setDeckZone(zone);
-    var c = CARD;
-    var id =
-        db.insertInto(c)
-            .set(cardRecord)
-            .onConflict(c.NAME)
-            .doUpdate()
-            .set(cardRecord)
-            .returningResult(c.ID)
-            .fetchOne(c.ID);
-    assertThat(id).isNotNull();
+    int id = upsert(CARD, CARD.ID, CARD.NAME.eq(name), cardRecord);
     upsertCivGroups(id, twinpact, sideCivs);
     return id;
   }

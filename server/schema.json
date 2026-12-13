@@ -1,13 +1,10 @@
 {
   "$schema" : "https://json-schema.org/draft/2020-12/schema",
   "$defs" : {
-    "Ability" : {
+    "AbilityRow" : {
       "type" : "object",
       "properties" : {
-        "indent_level" : {
-          "type" : "integer"
-        },
-        "position" : {
+        "id" : {
           "type" : "integer"
         },
         "search_text" : {
@@ -18,23 +15,40 @@
         }
       }
     },
-    "Card" : {
+    "CardCivGroupRow" : {
+      "type" : "object",
+      "properties" : {
+        "card_id" : {
+          "type" : "integer"
+        },
+        "civilization_ids" : {
+          "type" : "array",
+          "items" : {
+            "type" : "integer"
+          }
+        },
+        "id" : {
+          "type" : "integer"
+        },
+        "includes_colorless_side" : {
+          "type" : "boolean"
+        }
+      }
+    },
+    "CardRow" : {
       "type" : "object",
       "properties" : {
         "deck_zone" : {
           "type" : "string"
+        },
+        "id" : {
+          "type" : "integer"
         },
         "is_twinpact" : {
           "type" : "boolean"
         },
         "name" : {
           "type" : "string"
-        },
-        "sides" : {
-          "type" : "array",
-          "items" : {
-            "$ref" : "#/$defs/CardSide"
-          }
         },
         "sort_civilization" : {
           "type" : "array",
@@ -53,45 +67,62 @@
         }
       }
     },
-    "CardAlias" : {
-      "type" : "object",
-      "properties" : {
-        "new_name" : {
-          "type" : "string"
-        },
-        "old_name" : {
-          "type" : "string"
-        }
-      }
-    },
-    "CardSet" : {
+    "CardSetRow" : {
       "type" : "object",
       "properties" : {
         "code" : {
           "type" : "string"
         },
+        "id" : {
+          "type" : "integer"
+        },
         "name" : {
           "type" : "string"
         },
-        "product_type" : {
-          "type" : "string"
+        "product_type_id" : {
+          "type" : "integer"
         },
         "release_date" : {
           "$ref" : "#/$defs/LocalDate"
         },
-        "set_group" : {
-          "type" : [ "string", "null" ]
+        "set_group_id" : {
+          "type" : [ "integer", "null" ]
         }
       }
     },
-    "CardSide" : {
+    "CardSideCardTypeRow" : {
       "type" : "object",
       "properties" : {
-        "card_types" : {
-          "type" : "array",
-          "items" : {
-            "type" : "string"
-          }
+        "card_side_id" : {
+          "type" : "integer"
+        },
+        "card_type_id" : {
+          "type" : "integer"
+        },
+        "position" : {
+          "type" : "integer"
+        }
+      }
+    },
+    "CardSideRaceRow" : {
+      "type" : "object",
+      "properties" : {
+        "card_side_id" : {
+          "type" : "integer"
+        },
+        "position" : {
+          "type" : "integer"
+        },
+        "race_id" : {
+          "type" : "integer"
+        }
+      }
+    },
+    "CardSideRow" : {
+      "type" : "object",
+      "properties" : {
+        "card_id" : {
+          "type" : "integer"
         },
         "civilization_ids" : {
           "type" : "array",
@@ -105,8 +136,20 @@
         "cost_is_infinity" : {
           "type" : "boolean"
         },
+        "id" : {
+          "type" : "integer"
+        },
         "name" : {
           "type" : "string"
+        },
+        "name_reading" : {
+          "type" : [ "string", "null" ]
+        },
+        "name_ruby" : {
+          "type" : [ "array", "null" ],
+          "items" : {
+            "$ref" : "#/$defs/RubySegment"
+          }
         },
         "power" : {
           "type" : [ "integer", "null" ]
@@ -115,39 +158,137 @@
           "type" : "boolean"
         },
         "power_modifier" : {
-          "type" : [ "string", "null" ]
-        },
-        "races" : {
-          "type" : "array",
-          "items" : {
-            "type" : "string"
-          }
+          "type" : "string"
         },
         "side_order" : {
           "type" : "integer"
-        },
-        "souls" : {
-          "type" : "array",
-          "items" : {
-            "type" : "string"
-          }
         }
       }
     },
-    "CivGroup" : {
+    "CardSideSoulRow" : {
       "type" : "object",
       "properties" : {
-        "card_name" : {
-          "type" : "string"
+        "card_side_id" : {
+          "type" : "integer"
         },
-        "civilization_ids" : {
+        "position" : {
+          "type" : "integer"
+        },
+        "soul_id" : {
+          "type" : "integer"
+        }
+      }
+    },
+    "DatasetTables" : {
+      "type" : "object",
+      "properties" : {
+        "ability" : {
           "type" : "array",
           "items" : {
-            "type" : "integer"
+            "$ref" : "#/$defs/AbilityRow"
           }
         },
-        "includes_colorless_side" : {
-          "type" : "boolean"
+        "card" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/CardRow"
+          }
+        },
+        "card_civ_group" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/CardCivGroupRow"
+          }
+        },
+        "card_set" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/CardSetRow"
+          }
+        },
+        "card_side" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/CardSideRow"
+          }
+        },
+        "card_side_card_type" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/CardSideCardTypeRow"
+          }
+        },
+        "card_side_race" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/CardSideRaceRow"
+          }
+        },
+        "card_side_soul" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/CardSideSoulRow"
+          }
+        },
+        "card_type" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/LookupRow"
+          }
+        },
+        "illustrator" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/LookupRow"
+          }
+        },
+        "printing" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/PrintingRow"
+          }
+        },
+        "printing_side" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/PrintingSideRow"
+          }
+        },
+        "printing_side_ability" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/PrintingSideAbilityRow"
+          }
+        },
+        "product_type" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/LookupRow"
+          }
+        },
+        "race" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/LookupRow"
+          }
+        },
+        "rarity" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/RarityRow"
+          }
+        },
+        "set_group" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/SetGroupRow"
+          }
+        },
+        "soul" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/LookupRow"
+          }
         }
       }
     },
@@ -155,58 +296,89 @@
       "type" : "string",
       "format" : "date"
     },
-    "Printing" : {
+    "LookupRow" : {
       "type" : "object",
       "properties" : {
-        "card_name" : {
+        "id" : {
+          "type" : "integer"
+        },
+        "name" : {
           "type" : "string"
+        }
+      }
+    },
+    "PrintingRow" : {
+      "type" : "object",
+      "properties" : {
+        "card_id" : {
+          "type" : "integer"
         },
         "collector_number" : {
           "type" : [ "string", "null" ]
         },
-        "illustrator" : {
-          "type" : [ "string", "null" ]
-        },
-        "official_site_id" : {
+        "dm_id" : {
           "type" : "string"
         },
-        "rarity" : {
+        "id" : {
+          "type" : "integer"
+        },
+        "illustrator_id" : {
+          "type" : [ "integer", "null" ]
+        },
+        "rarity_id" : {
+          "type" : [ "integer", "null" ]
+        },
+        "set_id" : {
+          "type" : "integer"
+        },
+        "takaratomy_id" : {
           "type" : [ "string", "null" ]
-        },
-        "set_code" : {
-          "type" : "string"
-        },
-        "sides" : {
-          "type" : "array",
-          "items" : {
-            "$ref" : "#/$defs/PrintingSide"
-          }
         }
       }
     },
-    "PrintingSide" : {
+    "PrintingSideAbilityRow" : {
       "type" : "object",
       "properties" : {
-        "abilities" : {
-          "type" : "array",
-          "items" : {
-            "$ref" : "#/$defs/Ability"
-          }
+        "ability_id" : {
+          "type" : "integer"
         },
-        "flavor_text" : {
-          "type" : [ "string", "null" ]
+        "indent_level" : {
+          "type" : "integer"
         },
-        "image_filename" : {
-          "type" : [ "string", "null" ]
+        "position" : {
+          "type" : "integer"
         },
-        "side_order" : {
+        "printing_side_id" : {
           "type" : "integer"
         }
       }
     },
-    "Rarity" : {
+    "PrintingSideRow" : {
       "type" : "object",
       "properties" : {
+        "card_side_id" : {
+          "type" : "integer"
+        },
+        "flavor_text" : {
+          "type" : [ "string", "null" ]
+        },
+        "id" : {
+          "type" : "integer"
+        },
+        "image_filename" : {
+          "type" : [ "string", "null" ]
+        },
+        "printing_id" : {
+          "type" : "integer"
+        }
+      }
+    },
+    "RarityRow" : {
+      "type" : "object",
+      "properties" : {
+        "id" : {
+          "type" : "integer"
+        },
         "name" : {
           "type" : "string"
         },
@@ -215,20 +387,40 @@
         }
       }
     },
-    "SetAlias" : {
+    "Redirect" : {
       "type" : "object",
       "properties" : {
-        "new_code" : {
+        "from_id" : {
+          "type" : "integer"
+        },
+        "since" : {
           "type" : "string"
         },
-        "old_code" : {
+        "table" : {
+          "type" : "string"
+        },
+        "to_id" : {
+          "type" : "integer"
+        }
+      }
+    },
+    "RubySegment" : {
+      "type" : "object",
+      "properties" : {
+        "ruby" : {
+          "type" : [ "string", "null" ]
+        },
+        "text" : {
           "type" : "string"
         }
       }
     },
-    "SetGroup" : {
+    "SetGroupRow" : {
       "type" : "object",
       "properties" : {
+        "id" : {
+          "type" : "integer"
+        },
         "name" : {
           "type" : "string"
         },
@@ -240,53 +432,26 @@
   },
   "type" : "object",
   "properties" : {
-    "card_aliases" : {
-      "type" : "array",
-      "items" : {
-        "$ref" : "#/$defs/CardAlias"
+    "data_version" : {
+      "type" : "string"
+    },
+    "format_version" : {
+      "type" : "string"
+    },
+    "next_ids" : {
+      "type" : "object",
+      "additionalProperties" : {
+        "type" : "integer"
       }
     },
-    "card_civ_groups" : {
+    "redirects" : {
       "type" : "array",
       "items" : {
-        "$ref" : "#/$defs/CivGroup"
+        "$ref" : "#/$defs/Redirect"
       }
     },
-    "card_sets" : {
-      "type" : "array",
-      "items" : {
-        "$ref" : "#/$defs/CardSet"
-      }
-    },
-    "cards" : {
-      "type" : "array",
-      "items" : {
-        "$ref" : "#/$defs/Card"
-      }
-    },
-    "printings" : {
-      "type" : "array",
-      "items" : {
-        "$ref" : "#/$defs/Printing"
-      }
-    },
-    "rarities" : {
-      "type" : "array",
-      "items" : {
-        "$ref" : "#/$defs/Rarity"
-      }
-    },
-    "set_aliases" : {
-      "type" : "array",
-      "items" : {
-        "$ref" : "#/$defs/SetAlias"
-      }
-    },
-    "set_groups" : {
-      "type" : "array",
-      "items" : {
-        "$ref" : "#/$defs/SetGroup"
-      }
+    "tables" : {
+      "$ref" : "#/$defs/DatasetTables"
     }
   }
 }

@@ -1,8 +1,8 @@
 package net.dmcollection.server.card.serialization.collection;
 
-import static net.dmcollection.server.jooq.generated.Tables.CARD;
-import static net.dmcollection.server.jooq.generated.Tables.COLLECTION_ENTRY;
-import static net.dmcollection.server.jooq.generated.Tables.PRINTING;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.CARD;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.PRINTING;
+import static net.dmcollection.server.jooq.generated.public_.Tables.COLLECTION_ENTRY;
 import static org.jooq.Records.mapping;
 import static org.jooq.impl.DSL.multiset;
 import static org.jooq.impl.DSL.select;
@@ -29,7 +29,7 @@ public class CollectionReader {
     return dsl.select(
             CARD.NAME,
             multiset(
-                    select(PRINTING.OFFICIAL_SITE_ID, COLLECTION_ENTRY.QUANTITY)
+                    select(PRINTING.DM_ID, COLLECTION_ENTRY.QUANTITY)
                         .from(COLLECTION_ENTRY)
                         .join(PRINTING)
                         .on(PRINTING.ID.eq(COLLECTION_ENTRY.PRINTING_ID))
