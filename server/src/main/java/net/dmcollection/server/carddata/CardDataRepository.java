@@ -291,14 +291,14 @@ public class CardDataRepository {
    *     wins.
    * @return A map of rarity names to IDs, reflecting the table state after the upsert
    */
-  public Map<String, Short> upsertRarities(List<RarityJson> rarities) {
-    Map<String, Short> sortOrders = new LinkedHashMap<>();
-    sortOrders.put(RarityCode.NONE.name(), (short) 0);
+  public Map<String, Integer> upsertRarities(List<RarityJson> rarities) {
+    Map<String, Integer> sortOrders = new LinkedHashMap<>();
+    sortOrders.put(RarityCode.NONE.name(), 0);
     if (rarities != null) {
       rarities.forEach(r -> sortOrders.put(r.name(), r.sortOrder()));
     }
 
-    Map<String, Short> existingSortOrders =
+    Map<String, Integer> existingSortOrders =
         db.select(RARITY.NAME, RARITY.SORT_ORDER)
             .from(RARITY)
             .fetchMap(RARITY.NAME, RARITY.SORT_ORDER);
@@ -310,11 +310,11 @@ public class CardDataRepository {
     var updates =
         db.batch(
             db.update(RARITY)
-                .set(RARITY.SORT_ORDER, (Short) null)
+                .set(RARITY.SORT_ORDER, (Integer) null)
                 .where(RARITY.NAME.eq((String) null)));
     for (var entry : sortOrders.entrySet()) {
       String name = entry.getKey();
-      Short sortOrder = entry.getValue();
+      Integer sortOrder = entry.getValue();
       if (!existingSortOrders.containsKey(name)) {
         inserts = inserts.bind(name, sortOrder, RARITY_DESCRIPTIONS.getOrDefault(name, name));
       } else if (!sortOrder.equals(existingSortOrders.get(name))) {
@@ -348,7 +348,7 @@ public class CardDataRepository {
   public Map<String, Integer> upsertCardSets(
       List<CardDataJson.CardSetJson> cardSets,
       Map<String, Integer> setGroupIds,
-      Map<String, Short> productTypeIds) {
+      Map<String, Integer> productTypeIds) {
     insertOrUpdate(
         CARD_SET,
         List.of(CARD_SET.CODE),
@@ -394,7 +394,7 @@ public class CardDataRepository {
               card.sortCost(),
               card.sortPower(),
               card.sortPowerModifier(),
-              toShortArray(card.sortCivilization()),
+              toArray(card.sortCivilization()),
               NameNormalizer.normalize(card.name()),
               NameNormalizer.reading(sideNames));
         });
@@ -410,14 +410,14 @@ public class CardDataRepository {
         rows.add(
             Arrays.asList(
                 cardId,
-                (short) side.sideOrder(),
+                side.sideOrder(),
                 side.name(),
                 side.cost(),
                 side.costIsInfinity(),
                 side.power(),
                 side.powerIsInfinity(),
                 side.powerModifier(),
-                toShortArray(side.civilizationIds()),
+                toArray(side.civilizationIds()),
                 side.nameReading(),
                 side.nameRuby() == null
                     ? null
@@ -455,8 +455,8 @@ public class CardDataRepository {
       List<CardDataJson.CardJson> cards,
       Map<String, Integer> cardIds,
       Map<Long, Integer> cardSideIds,
-      Map<String, Short> cardTypeIds,
-      Map<String, Short> raceIds) {
+      Map<String, Integer> cardTypeIds,
+      Map<String, Integer> raceIds) {
     if (cards.isEmpty()) return;
     // Collect all card side IDs to delete, then batch insert
     var allCardSideIdsList = new ArrayList<Integer>();
@@ -483,14 +483,14 @@ public class CardDataRepository {
                     CARD_SIDE_CARD_TYPE.CARD_SIDE_ID,
                     CARD_SIDE_CARD_TYPE.CARD_TYPE_ID,
                     CARD_SIDE_CARD_TYPE.POSITION)
-                .values(DSL.val((Integer) null), DSL.val((Short) null), DSL.val((Short) null)));
+                .values(DSL.val((Integer) null), DSL.val((Integer) null), DSL.val((Integer) null)));
     // Batch insert card_side_race
     var raceBatch =
         db.batch(
             db.insertInto(CARD_SIDE_RACE)
                 .columns(
                     CARD_SIDE_RACE.CARD_SIDE_ID, CARD_SIDE_RACE.RACE_ID, CARD_SIDE_RACE.POSITION)
-                .values(DSL.val((Integer) null), DSL.val((Short) null), DSL.val((Short) null)));
+                .values(DSL.val((Integer) null), DSL.val((Integer) null), DSL.val((Integer) null)));
 
     boolean hasCardTypes = false;
     boolean hasRaces = false;
@@ -499,11 +499,11 @@ public class CardDataRepository {
       for (var side : card.sides()) {
         int cardSideId = cardSideIds.get(cardSideKey(cardId, side.sideOrder()));
         for (int i = 0; i < side.cardTypes().size(); i++) {
-          ctBatch = ctBatch.bind(cardSideId, cardTypeIds.get(side.cardTypes().get(i)), (short) i);
+          ctBatch = ctBatch.bind(cardSideId, cardTypeIds.get(side.cardTypes().get(i)), i);
           hasCardTypes = true;
         }
         for (int i = 0; i < side.races().size(); i++) {
-          raceBatch = raceBatch.bind(cardSideId, raceIds.get(side.races().get(i)), (short) i);
+          raceBatch = raceBatch.bind(cardSideId, raceIds.get(side.races().get(i)), i);
           hasRaces = true;
         }
       }
@@ -512,7 +512,8 @@ public class CardDataRepository {
     if (hasRaces) raceBatch.execute();
   }
 
-  private record CivGroupKey(int cardId, List<Short> civilizationIds, boolean includesColorless) {}
+  private record CivGroupKey(
+      int cardId, List<Integer> civilizationIds, boolean includesColorless) {}
 
   /**
    * Brings card_civ_group in line with the data, keeping rows that are unchanged so their IDs are
@@ -549,9 +550,7 @@ public class CardDataRepository {
       // Strip "0" civilization, in our schema colorless is the absence of any civilizations
       List<Integer> colorCivIds =
           rawIds == null ? List.of() : rawIds.stream().filter(id -> id != 0).toList();
-      var key =
-          new CivGroupKey(
-              cardId, Arrays.asList(toShortArray(colorCivIds)), group.includesColorlessSide());
+      var key = new CivGroupKey(cardId, colorCivIds, group.includesColorlessSide());
       Deque<Integer> matching = existingIds.get(key);
       if (matching != null && !matching.isEmpty()) {
         matching.poll(); // unchanged row, keep it
@@ -574,11 +573,12 @@ public class CardDataRepository {
                     CARD_CIV_GROUP.CARD_ID,
                     CARD_CIV_GROUP.CIVILIZATION_IDS,
                     CARD_CIV_GROUP.INCLUDES_COLORLESS_SIDE)
-                .values(DSL.val((Integer) null), DSL.val((Short[]) null), DSL.val((Boolean) null)));
+                .values(
+                    DSL.val((Integer) null), DSL.val((Integer[]) null), DSL.val((Boolean) null)));
     for (var key : toInsert) {
       batch =
           batch.bind(
-              key.cardId(), key.civilizationIds().toArray(Short[]::new), key.includesColorless());
+              key.cardId(), key.civilizationIds().toArray(Integer[]::new), key.includesColorless());
     }
     batch.execute();
   }
@@ -616,7 +616,7 @@ public class CardDataRepository {
       List<CardDataJson.PrintingJson> printings,
       Map<String, Integer> cardIds,
       Map<String, Integer> setIds,
-      Map<String, Short> rarityIds,
+      Map<String, Integer> rarityIds,
       Map<String, Integer> illustratorIds) {
     insertOrUpdate(
         PRINTING,
@@ -629,7 +629,7 @@ public class CardDataRepository {
             PRINTING.ILLUSTRATOR_ID),
         printings,
         p -> {
-          Short rarityId =
+          Integer rarityId =
               (p.rarity() != null && !p.rarity().isEmpty()) ? rarityIds.get(p.rarity()) : null;
           Integer illustratorId =
               (p.illustrator() != null && !p.illustrator().isEmpty())
@@ -720,8 +720,8 @@ public class CardDataRepository {
                 .values(
                     DSL.val((Integer) null),
                     DSL.val((Integer) null),
-                    DSL.val((Short) null),
-                    DSL.val((Short) null)));
+                    DSL.val((Integer) null),
+                    DSL.val((Integer) null)));
     boolean hasAbilities = false;
     for (var p : printings) {
       int printingId = printingIds.get(p.officialSiteId());
@@ -732,8 +732,7 @@ public class CardDataRepository {
         int printingSideId = printingSideIds.get(printingSideKey(printingId, cardSideId));
         for (var ability : side.abilities()) {
           Integer abilityId = abilityIds.get(ability.text());
-          psaBatch.bind(
-              printingSideId, abilityId, (short) ability.position(), (short) ability.indentLevel());
+          psaBatch.bind(printingSideId, abilityId, ability.position(), ability.indentLevel());
           hasAbilities = true;
         }
       }
@@ -833,8 +832,8 @@ public class CardDataRepository {
     return field.eq(DSL.val(null, field));
   }
 
-  private static Short[] toShortArray(List<Integer> ints) {
-    if (ints == null || ints.isEmpty()) return new Short[0];
-    return ints.stream().map(Integer::shortValue).toArray(Short[]::new);
+  private static Integer[] toArray(List<Integer> ints) {
+    if (ints == null) return new Integer[0];
+    return ints.toArray(Integer[]::new);
   }
 }

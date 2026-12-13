@@ -66,7 +66,7 @@ public class CardService {
 
   public record ChildEffectDto(String text, int position) {}
 
-  private record AbilityRow(String text, short position, short indentLevel) {}
+  private record AbilityRow(String text, int position, int indentLevel) {}
 
   public Optional<PrintingDto> getCardDto(String dmId) {
     // Phase 1: Main printing data
@@ -111,7 +111,7 @@ public class CardService {
     record SideRow(
         int cardSideId,
         int printingSideId,
-        short sideOrder,
+        int sideOrder,
         String name,
         String nameReading,
         JSONB nameRuby,
@@ -120,7 +120,7 @@ public class CardService {
         Integer power,
         boolean powerIsInfinity,
         String powerModifier,
-        List<Short> civilizationIds,
+        List<Integer> civilizationIds,
         String imageFilename) {}
 
     List<SideRow> sideRows =
@@ -248,7 +248,7 @@ public class CardService {
 
       sides.add(
           new CardSideDto(
-              (int) side.sideOrder(),
+              side.sideOrder(),
               side.name(),
               side.nameReading(),
               side.nameRuby() != null ? side.nameRuby().data() : null,
@@ -276,7 +276,7 @@ public class CardService {
             sides));
   }
 
-  private static List<String> civilizationNames(List<Short> civilizationIds) {
+  private static List<String> civilizationNames(List<Integer> civilizationIds) {
     if (civilizationIds == null || civilizationIds.isEmpty()) {
       return List.of(Civilization.ZERO.toString());
     }

@@ -41,18 +41,18 @@ public class CardDataImportService {
     cardDataRepository.processAliases(data.cardAliases());
 
     // create lookup tables
-    Map<String, Short> cardTypeIds =
+    Map<String, Integer> cardTypeIds =
         cardDataRepository.upsertLookupEntity(
             extractCardTypes(data), CARD_TYPE, CARD_TYPE.NAME, CARD_TYPE.ID);
-    Map<String, Short> raceIds =
+    Map<String, Integer> raceIds =
         cardDataRepository.upsertLookupEntity(extractRaces(data), RACE, RACE.NAME, RACE.ID);
     Map<String, Integer> illustratorIds =
         cardDataRepository.upsertLookupEntity(
             extractIllustrators(data), ILLUSTRATOR, ILLUSTRATOR.NAME, ILLUSTRATOR.ID);
-    Map<String, Short> productTypeIds =
+    Map<String, Integer> productTypeIds =
         cardDataRepository.upsertLookupEntity(
             extractProductTypes(data), PRODUCT_TYPE, PRODUCT_TYPE.NAME, PRODUCT_TYPE.ID);
-    Map<String, Short> rarityIds = cardDataRepository.upsertRarities(data.rarities());
+    Map<String, Integer> rarityIds = cardDataRepository.upsertRarities(data.rarities());
 
     // Set groups and card sets
     Map<String, Integer> setGroupIds = cardDataRepository.upsertSetGroups(data.setGroups());

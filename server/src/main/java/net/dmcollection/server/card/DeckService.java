@@ -302,7 +302,7 @@ public class DeckService {
   }
 
   private DeckExport forExport(UUID deckId, String title) {
-    record ExportRow(String officialSiteId, String sideName, short sideOrder, int quantity) {}
+    record ExportRow(String officialSiteId, String sideName, int sideOrder, int quantity) {}
 
     var rows =
         dsl.select(
@@ -430,7 +430,7 @@ public class DeckService {
       int cardId,
       String cardName,
       String deckZone,
-      Short[] cardCivSort,
+      Integer[] cardCivSort,
       int printingId,
       String officialSiteId,
       String collectorNumber,

@@ -27,7 +27,7 @@ public class CardTypeResolver {
     this.nameToId =
         dsl.select(CARD_TYPE.NAME, CARD_TYPE.ID)
             .from(CARD_TYPE)
-            .fetchMap(CARD_TYPE.NAME, r -> r.get(CARD_TYPE.ID).intValue());
+            .fetchMap(CARD_TYPE.NAME, CARD_TYPE.ID);
   }
 
   public IncludedExcluded resolve(CardType cardType) {

@@ -29,7 +29,7 @@ public record CardDataJson(
       List<CardSideJson> sides,
       @JsonProperty("sort_cost") Integer sortCost,
       @JsonProperty("sort_power") Integer sortPower,
-      @JsonProperty("sort_power_modifier") short sortPowerModifier,
+      @JsonProperty("sort_power_modifier") int sortPowerModifier,
       @JsonProperty("sort_civilization") List<Integer> sortCivilization) {}
 
   public record CardSideJson(
@@ -75,7 +75,7 @@ public record CardDataJson(
   public record SetAliasJson(
       @JsonProperty("old_code") String oldCode, @JsonProperty("new_code") String newCode) {}
 
-  public record RarityJson(String name, @JsonProperty("sort_order") short sortOrder) {}
+  public record RarityJson(String name, @JsonProperty("sort_order") int sortOrder) {}
 
   public record CivGroupJson(
       @JsonProperty("card_name") String cardName,

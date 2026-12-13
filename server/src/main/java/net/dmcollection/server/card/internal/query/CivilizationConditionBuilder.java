@@ -29,7 +29,7 @@ public class CivilizationConditionBuilder {
 
     boolean allIncluded = included.size() == Civilization.values().length;
     boolean hasColorless = included.contains(Civilization.ZERO);
-    Short[] colorCivIds = toColorIds(included);
+    Integer[] colorCivIds = toColorIds(included);
 
     // When all civs included, no exclusions, both mono and rainbow → no filter needed
     if (allIncluded
@@ -70,40 +70,40 @@ public class CivilizationConditionBuilder {
     return result;
   }
 
-  private static Condition monoCondition(boolean allIncluded, Short[] colorCivIds) {
+  private static Condition monoCondition(boolean allIncluded, Integer[] colorCivIds) {
     if (allIncluded) {
-      return CARD_CIV_GROUP.CIV_COUNT.eq((short) 1);
+      return CARD_CIV_GROUP.CIV_COUNT.eq(1);
     }
     return CARD_CIV_GROUP
         .CIV_COUNT
-        .eq((short) 1)
+        .eq(1)
         .and(arrayOverlap(CARD_CIV_GROUP.CIVILIZATION_IDS, colorCivIds));
   }
 
   private static Condition rainbowCondition(
-      boolean allIncluded, Short[] colorCivIds, boolean matchExact) {
+      boolean allIncluded, Integer[] colorCivIds, boolean matchExact) {
     if (matchExact) {
       return CARD_CIV_GROUP.CIVILIZATION_IDS.eq(colorCivIds);
     }
     if (allIncluded) {
-      return CARD_CIV_GROUP.CIV_COUNT.gt((short) 1);
+      return CARD_CIV_GROUP.CIV_COUNT.gt(1);
     }
     return CARD_CIV_GROUP
         .CIV_COUNT
-        .gt((short) 1)
+        .gt(1)
         .and(arrayOverlap(CARD_CIV_GROUP.CIVILIZATION_IDS, colorCivIds));
   }
 
   private static Condition excludedCondition(Set<Civilization> excluded) {
-    Short[] excludedIds = toColorIds(excluded);
+    Integer[] excludedIds = toColorIds(excluded);
     return not(arrayOverlap(CARD_CIV_GROUP.CIVILIZATION_IDS, excludedIds));
   }
 
-  private static Short[] toColorIds(Set<Civilization> civs) {
+  private static Integer[] toColorIds(Set<Civilization> civs) {
     return civs.stream()
         .filter(c -> c != Civilization.ZERO)
-        .map(c -> (short) c.ordinal())
+        .map(Civilization::ordinal)
         .sorted()
-        .toArray(Short[]::new);
+        .toArray(Integer[]::new);
   }
 }
