@@ -1,17 +1,17 @@
 package net.dmcollection.server.card;
 
-import static net.dmcollection.server.jooq.generated.tables.Ability.ABILITY;
-import static net.dmcollection.server.jooq.generated.tables.Card.CARD;
-import static net.dmcollection.server.jooq.generated.tables.CardSet.CARD_SET;
-import static net.dmcollection.server.jooq.generated.tables.CardSide.CARD_SIDE;
-import static net.dmcollection.server.jooq.generated.tables.CardSideCardType.CARD_SIDE_CARD_TYPE;
-import static net.dmcollection.server.jooq.generated.tables.CardSideRace.CARD_SIDE_RACE;
-import static net.dmcollection.server.jooq.generated.tables.CardType.CARD_TYPE;
-import static net.dmcollection.server.jooq.generated.tables.Printing.PRINTING;
-import static net.dmcollection.server.jooq.generated.tables.PrintingSide.PRINTING_SIDE;
-import static net.dmcollection.server.jooq.generated.tables.PrintingSideAbility.PRINTING_SIDE_ABILITY;
-import static net.dmcollection.server.jooq.generated.tables.Race.RACE;
-import static net.dmcollection.server.jooq.generated.tables.Rarity.RARITY;
+import static net.dmcollection.server.jooq.generated.card_data.tables.Ability.ABILITY;
+import static net.dmcollection.server.jooq.generated.card_data.tables.Card.CARD;
+import static net.dmcollection.server.jooq.generated.card_data.tables.CardSet.CARD_SET;
+import static net.dmcollection.server.jooq.generated.card_data.tables.CardSide.CARD_SIDE;
+import static net.dmcollection.server.jooq.generated.card_data.tables.CardSideCardType.CARD_SIDE_CARD_TYPE;
+import static net.dmcollection.server.jooq.generated.card_data.tables.CardSideRace.CARD_SIDE_RACE;
+import static net.dmcollection.server.jooq.generated.card_data.tables.CardType.CARD_TYPE;
+import static net.dmcollection.server.jooq.generated.card_data.tables.Printing.PRINTING;
+import static net.dmcollection.server.jooq.generated.card_data.tables.PrintingSide.PRINTING_SIDE;
+import static net.dmcollection.server.jooq.generated.card_data.tables.PrintingSideAbility.PRINTING_SIDE_ABILITY;
+import static net.dmcollection.server.jooq.generated.card_data.tables.Race.RACE;
+import static net.dmcollection.server.jooq.generated.card_data.tables.Rarity.RARITY;
 import static org.springframework.web.util.HtmlUtils.htmlEscape;
 
 import com.fasterxml.jackson.annotation.JsonRawValue;
@@ -73,7 +73,7 @@ public class CardService {
     var printingRecord =
         dsl.select(
                 PRINTING.ID,
-                PRINTING.OFFICIAL_SITE_ID,
+                PRINTING.DM_ID,
                 PRINTING.COLLECTOR_NUMBER,
                 CARD.NAME,
                 CARD.DECK_ZONE,
@@ -88,7 +88,7 @@ public class CardService {
             .on(CARD_SET.ID.eq(PRINTING.SET_ID))
             .leftJoin(RARITY)
             .on(RARITY.ID.eq(PRINTING.RARITY_ID))
-            .where(PRINTING.OFFICIAL_SITE_ID.eq(dmId))
+            .where(PRINTING.DM_ID.eq(dmId))
             .fetchOne();
 
     if (printingRecord == null) {
@@ -96,7 +96,7 @@ public class CardService {
     }
 
     int printingId = printingRecord.get(PRINTING.ID);
-    String officialSiteId = printingRecord.get(PRINTING.OFFICIAL_SITE_ID);
+    String officialSiteId = printingRecord.get(PRINTING.DM_ID);
     String collectorNumber = printingRecord.get(PRINTING.COLLECTOR_NUMBER);
     String rarityName = printingRecord.get(RARITY.NAME);
     String deckZone = printingRecord.get(CARD.DECK_ZONE);

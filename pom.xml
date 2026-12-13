@@ -214,7 +214,14 @@
                   <database>
                     <includes>.*</includes>
                     <excludes>flyway_schema_history</excludes>
-                    <inputSchema>public</inputSchema>
+                    <schemata>
+                      <schema>
+                        <inputSchema>public</inputSchema>
+                      </schema>
+                      <schema>
+                        <inputSchema>card_data</inputSchema>
+                      </schema>
+                    </schemata>
                   </database>
                   <target>
                     <packageName>net.dmcollection.server.jooq.generated</packageName>

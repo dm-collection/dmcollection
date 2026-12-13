@@ -1,6 +1,6 @@
 package net.dmcollection.server.user;
 
-import static net.dmcollection.server.jooq.generated.tables.AppUser.APP_USER;
+import static net.dmcollection.server.jooq.generated.public_.tables.AppUser.APP_USER;
 
 import java.util.Optional;
 import org.jooq.DSLContext;

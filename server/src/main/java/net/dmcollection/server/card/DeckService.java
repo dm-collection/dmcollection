@@ -1,12 +1,12 @@
 package net.dmcollection.server.card;
 
-import static net.dmcollection.server.jooq.generated.Tables.CARD;
-import static net.dmcollection.server.jooq.generated.tables.CardSide.CARD_SIDE;
-import static net.dmcollection.server.jooq.generated.tables.Deck.DECK;
-import static net.dmcollection.server.jooq.generated.tables.DeckVersion.DECK_VERSION;
-import static net.dmcollection.server.jooq.generated.tables.DeckVersionEntry.DECK_VERSION_ENTRY;
-import static net.dmcollection.server.jooq.generated.tables.Printing.PRINTING;
-import static net.dmcollection.server.jooq.generated.tables.PrintingSide.PRINTING_SIDE;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.CARD;
+import static net.dmcollection.server.jooq.generated.card_data.tables.CardSide.CARD_SIDE;
+import static net.dmcollection.server.jooq.generated.card_data.tables.Printing.PRINTING;
+import static net.dmcollection.server.jooq.generated.card_data.tables.PrintingSide.PRINTING_SIDE;
+import static net.dmcollection.server.jooq.generated.public_.tables.Deck.DECK;
+import static net.dmcollection.server.jooq.generated.public_.tables.DeckVersion.DECK_VERSION;
+import static net.dmcollection.server.jooq.generated.public_.tables.DeckVersionEntry.DECK_VERSION_ENTRY;
 import static org.jooq.impl.DSL.coalesce;
 import static org.jooq.impl.DSL.countDistinct;
 import static org.jooq.impl.DSL.currentOffsetDateTime;
@@ -266,14 +266,14 @@ public class DeckService {
 
     Map<String, PrintingLookup> lookupByShortName =
         dsl
-            .select(PRINTING.ID, PRINTING.CARD_ID, PRINTING.OFFICIAL_SITE_ID)
+            .select(PRINTING.ID, PRINTING.CARD_ID, PRINTING.DM_ID)
             .from(PRINTING)
-            .where(PRINTING.OFFICIAL_SITE_ID.in(shortNames))
+            .where(PRINTING.DM_ID.in(shortNames))
             .fetch()
             .stream()
             .collect(
                 Collectors.toMap(
-                    r -> r.get(PRINTING.OFFICIAL_SITE_ID),
+                    r -> r.get(PRINTING.DM_ID),
                     r -> new PrintingLookup(r.get(PRINTING.ID), r.get(PRINTING.CARD_ID))));
 
     // Batch insert entries
@@ -306,7 +306,7 @@ public class DeckService {
 
     var rows =
         dsl.select(
-                PRINTING.OFFICIAL_SITE_ID,
+                PRINTING.DM_ID,
                 CARD_SIDE.NAME,
                 CARD_SIDE.SIDE_ORDER,
                 DECK_VERSION_ENTRY.QUANTITY)
@@ -322,11 +322,11 @@ public class DeckService {
             .join(CARD_SIDE)
             .on(CARD_SIDE.CARD_ID.eq(PRINTING.CARD_ID))
             .where(DECK_VERSION.DECK_ID.eq(deckId))
-            .orderBy(PRINTING.OFFICIAL_SITE_ID, CARD_SIDE.SIDE_ORDER)
+            .orderBy(PRINTING.DM_ID, CARD_SIDE.SIDE_ORDER)
             .fetch(
                 r ->
                     new ExportRow(
-                        r.get(PRINTING.OFFICIAL_SITE_ID),
+                        r.get(PRINTING.DM_ID),
                         r.get(CARD_SIDE.NAME),
                         r.get(CARD_SIDE.SIDE_ORDER),
                         r.get(DECK_VERSION_ENTRY.QUANTITY)));
@@ -375,7 +375,7 @@ public class DeckService {
                 CARD.SORT_CIVILIZATION,
                 CARD.DECK_ZONE,
                 DECK_VERSION_ENTRY.PRINTING_ID,
-                PRINTING.OFFICIAL_SITE_ID,
+                PRINTING.DM_ID,
                 PRINTING.COLLECTOR_NUMBER,
                 DECK_VERSION_ENTRY.QUANTITY,
                 imageFileNames)
@@ -391,7 +391,7 @@ public class DeckService {
             .on(DECK_VERSION_ENTRY.PRINTING_ID.eq(PRINTING.ID))
             .join(CARD)
             .on(DECK_VERSION_ENTRY.CARD_ID.eq(CARD.ID))
-            .orderBy(PRINTING.OFFICIAL_SITE_ID)
+            .orderBy(PRINTING.DM_ID)
             .fetch(
                 r ->
                     new EntryRow(
@@ -400,7 +400,7 @@ public class DeckService {
                         r.get(CARD.DECK_ZONE),
                         r.get(CARD.SORT_CIVILIZATION),
                         r.get(DECK_VERSION_ENTRY.PRINTING_ID),
-                        r.get(PRINTING.OFFICIAL_SITE_ID),
+                        r.get(PRINTING.DM_ID),
                         r.get(PRINTING.COLLECTOR_NUMBER),
                         r.get(DECK_VERSION_ENTRY.QUANTITY),
                         r.get(imageFileNames).stream().filter(Objects::nonNull).toList()));

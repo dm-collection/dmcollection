@@ -1,6 +1,6 @@
 package net.dmcollection.server.card.internal.query;
 
-import static net.dmcollection.server.jooq.generated.tables.CardType.CARD_TYPE;
+import static net.dmcollection.server.jooq.generated.card_data.tables.CardType.CARD_TYPE;
 
 import java.util.Arrays;
 import java.util.Map;

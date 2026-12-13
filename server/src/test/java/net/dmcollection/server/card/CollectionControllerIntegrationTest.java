@@ -1,6 +1,6 @@
 package net.dmcollection.server.card;
 
-import static net.dmcollection.server.jooq.generated.Tables.COLLECTION_HISTORY_ENTRY;
+import static net.dmcollection.server.jooq.generated.public_.Tables.COLLECTION_HISTORY_ENTRY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.UUID;
 import net.dmcollection.server.IntegrationTestBase;
 import net.dmcollection.server.card.serialization.collection.format.v2.V2CollectionExport;
-import net.dmcollection.server.jooq.generated.tables.records.CollectionHistoryEntryRecord;
+import net.dmcollection.server.jooq.generated.public_.tables.records.CollectionHistoryEntryRecord;
 import net.dmcollection.server.testutils.TestFixtureBuilder;
 import net.dmcollection.server.user.User;
 import org.junit.jupiter.api.BeforeEach;

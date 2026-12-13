@@ -1,13 +1,14 @@
 package net.dmcollection.server.perf;
 
 import static net.dmcollection.server.card.SearchFilterApi.SORT_RELEASE;
-import static net.dmcollection.server.jooq.generated.Tables.CARD;
-import static net.dmcollection.server.jooq.generated.Tables.COLLECTION_ENTRY;
-import static net.dmcollection.server.jooq.generated.Tables.PRINTING;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.CARD;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.PRINTING;
+import static net.dmcollection.server.jooq.generated.public_.Tables.COLLECTION_ENTRY;
 
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -25,7 +26,6 @@ import net.dmcollection.server.card.internal.CardQueryService;
 import net.dmcollection.server.card.internal.RarityService;
 import net.dmcollection.server.card.internal.SearchFilter;
 import net.dmcollection.server.carddata.CardDataImportService;
-import net.dmcollection.server.carddata.CardDataJson;
 import net.dmcollection.server.testutils.SearchBuilder;
 import net.dmcollection.server.user.User;
 import org.junit.jupiter.api.BeforeAll;
@@ -36,7 +36,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.test.context.TestPropertySource;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Query performance benchmark.
@@ -63,7 +62,6 @@ class CardQueryBenchmark extends IntegrationTestBase {
   @Autowired CollectionService collectionService;
   @Autowired RarityService rarityService;
   @Autowired AppProperties appProperties;
-  @Autowired JsonMapper objectMapper;
   @Autowired QueryCapture capture;
 
   private User user;
@@ -77,9 +75,13 @@ class CardQueryBenchmark extends IntegrationTestBase {
 
   @BeforeAll
   void prepare() throws Exception {
+    Path cardData = Files.createTempFile("card-data", ".json");
     try (InputStream is =
         getClass().getResourceAsStream("/net/dmcollection/card-data/json/card-data.json")) {
-      importService.importCardData(objectMapper.readValue(is, CardDataJson.class));
+      Files.copy(is, cardData, StandardCopyOption.REPLACE_EXISTING);
+      importService.importCardData(cardData);
+    } finally {
+      Files.deleteIfExists(cardData);
     }
     cardTypeResolver.loadNameToId();
     rarityService.loadRarities();

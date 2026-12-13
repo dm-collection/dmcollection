@@ -5,19 +5,19 @@ import static net.dmcollection.server.card.SearchFilterApi.SORT_COST;
 import static net.dmcollection.server.card.SearchFilterApi.SORT_POWER;
 import static net.dmcollection.server.card.SearchFilterApi.SORT_RARITY;
 import static net.dmcollection.server.card.SearchFilterApi.SORT_RELEASE;
-import static net.dmcollection.server.jooq.generated.Tables.ABILITY;
-import static net.dmcollection.server.jooq.generated.Tables.CARD;
-import static net.dmcollection.server.jooq.generated.Tables.CARD_CIV_GROUP;
-import static net.dmcollection.server.jooq.generated.Tables.CARD_SET;
-import static net.dmcollection.server.jooq.generated.Tables.CARD_SIDE;
-import static net.dmcollection.server.jooq.generated.Tables.CARD_SIDE_CARD_TYPE;
-import static net.dmcollection.server.jooq.generated.Tables.CARD_SIDE_RACE;
-import static net.dmcollection.server.jooq.generated.Tables.PRINTING;
-import static net.dmcollection.server.jooq.generated.Tables.PRINTING_SIDE;
-import static net.dmcollection.server.jooq.generated.Tables.PRINTING_SIDE_ABILITY;
-import static net.dmcollection.server.jooq.generated.Tables.RACE;
-import static net.dmcollection.server.jooq.generated.tables.CollectionEntry.COLLECTION_ENTRY;
-import static net.dmcollection.server.jooq.generated.tables.Rarity.RARITY;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.ABILITY;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.CARD;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.CARD_CIV_GROUP;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.CARD_SET;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.CARD_SIDE;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.CARD_SIDE_CARD_TYPE;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.CARD_SIDE_RACE;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.PRINTING;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.PRINTING_SIDE;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.PRINTING_SIDE_ABILITY;
+import static net.dmcollection.server.jooq.generated.card_data.Tables.RACE;
+import static net.dmcollection.server.jooq.generated.card_data.tables.Rarity.RARITY;
+import static net.dmcollection.server.jooq.generated.public_.tables.CollectionEntry.COLLECTION_ENTRY;
 import static org.jooq.impl.DSL.arrayAgg;
 import static org.jooq.impl.DSL.arrayGet;
 import static org.jooq.impl.DSL.coalesce;
@@ -45,7 +45,7 @@ import net.dmcollection.server.card.internal.query.CivilizationConditionBuilder;
 import net.dmcollection.server.card.internal.query.NameConditionBuilder;
 import net.dmcollection.server.card.internal.query.RangeConditionBuilder;
 import net.dmcollection.server.card.internal.query.TwinpactConditionBuilder;
-import net.dmcollection.server.jooq.generated.tables.CardSide;
+import net.dmcollection.server.jooq.generated.card_data.tables.CardSide;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.Field;
@@ -118,7 +118,7 @@ public class CardQueryService {
         multiset(
                 select(
                         PRINTING.ID,
-                        PRINTING.OFFICIAL_SITE_ID,
+                        PRINTING.DM_ID,
                         PRINTING.COLLECTOR_NUMBER,
                         CARD_SET.CODE,
                         CARD_SET.RELEASE_DATE,
@@ -148,7 +148,7 @@ public class CardQueryService {
                         p ->
                             new PrintingStub(
                                 p.get(PRINTING.ID),
-                                p.get(PRINTING.OFFICIAL_SITE_ID),
+                                p.get(PRINTING.DM_ID),
                                 p.get(PRINTING.COLLECTOR_NUMBER),
                                 p.get(CARD_SET.CODE),
                                 p.get(CARD_SET.RELEASE_DATE),
@@ -231,10 +231,10 @@ public class CardQueryService {
 
   private static Field<String> printIdOfReleaseAgg(SortOrder order) {
     return arrayGet(
-            arrayAgg(PRINTING.OFFICIAL_SITE_ID)
+            arrayAgg(PRINTING.DM_ID)
                 .orderBy(
                     CARD_SET.RELEASE_DATE.sort(order),
-                    PRINTING.OFFICIAL_SITE_ID.collate("C").asc()),
+                    PRINTING.DM_ID.collate("C").asc()),
             1)
         .collate("C");
   }
@@ -269,7 +269,7 @@ public class CardQueryService {
     if (sort.stream().noneMatch(order -> SORT_RELEASE.equals(order.getProperty()))) {
       fields.add(CARD_SET.RELEASE_DATE.desc());
     }
-    fields.add(PRINTING.OFFICIAL_SITE_ID.asc());
+    fields.add(PRINTING.DM_ID.asc());
     return fields;
   }
 

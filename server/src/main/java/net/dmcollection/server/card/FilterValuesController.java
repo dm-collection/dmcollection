@@ -1,6 +1,6 @@
 package net.dmcollection.server.card;
 
-import static net.dmcollection.server.jooq.generated.tables.Race.RACE;
+import static net.dmcollection.server.jooq.generated.card_data.tables.Race.RACE;
 
 import net.dmcollection.server.card.internal.RarityService;
 import org.jooq.DSLContext;

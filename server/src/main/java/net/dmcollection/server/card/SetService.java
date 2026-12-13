@@ -1,6 +1,6 @@
 package net.dmcollection.server.card;
 
-import static net.dmcollection.server.jooq.generated.tables.CardSet.CARD_SET;
+import static net.dmcollection.server.jooq.generated.card_data.tables.CardSet.CARD_SET;
 
 import java.util.List;
 import net.dmcollection.server.card.CardService.SetDto;

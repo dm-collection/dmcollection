@@ -1,6 +1,6 @@
 package net.dmcollection.server.user;
 
-import static net.dmcollection.server.jooq.generated.tables.AppUser.APP_USER;
+import static net.dmcollection.server.jooq.generated.public_.tables.AppUser.APP_USER;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 
 import java.util.ArrayList;
