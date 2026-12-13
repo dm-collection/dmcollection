@@ -24,7 +24,6 @@ import static net.dmcollection.server.jooq.generated.public_.Tables.PRINTING_PRI
 import static net.dmcollection.server.jooq.generated.public_.Tables.PRIVATE_TAG;
 import static net.dmcollection.server.jooq.generated.public_.Tables.WISHLIST;
 import static net.dmcollection.server.jooq.generated.public_.Tables.WISHLIST_ENTRY;
-import static net.dmcollection.server.testutils.DatasetBuilder.row;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.entry;
@@ -38,7 +37,7 @@ import java.util.Map;
 import java.util.UUID;
 import net.dmcollection.server.IntegrationTestBase;
 import net.dmcollection.server.jooq.generated.card_data.tables.records.CardRecord;
-import net.dmcollection.server.testutils.DatasetBuilder;
+import net.dmcollection.server.testutils.Dataset;
 import net.dmcollection.server.user.User;
 import org.jooq.Table;
 import org.junit.jupiter.api.Nested;
@@ -65,12 +64,12 @@ class CardDataImportServiceIntegrationTest extends IntegrationTestBase {
   private UUID deckVersionId;
   private int wishlistId;
 
-  private ImportResult importData(DatasetBuilder dataset) {
+  private ImportResult importData(Dataset dataset) {
     return importService.importCardData(dataset.write(tempDir));
   }
 
   /** Runs the import in a savepoint, so the test can go on after it fails. */
-  private void importInSavepoint(DatasetBuilder dataset) {
+  private void importInSavepoint(Dataset dataset) {
     TransactionTemplate nested = new TransactionTemplate(transactionManager);
     nested.setPropagationBehavior(TransactionDefinition.PROPAGATION_NESTED);
     Path file = dataset.write(tempDir);
@@ -251,22 +250,11 @@ class CardDataImportServiceIntegrationTest extends IntegrationTestBase {
 
     @Test
     void insertsUpdatesAndDeletesRows() {
-      DatasetBuilder dataset = DatasetBuilder.base();
-      importData(dataset);
+      importData(Dataset.load("base.json"));
 
-      dataset.set("card", 1, "name", "Card A2");
-      dataset.set("card_side", 1, "name", "Card A2");
-      dataset.set("card_set", 1, "code", "dm01x");
-      dataset.set("rarity", 1, "sort_order", 3);
-      dataset.set("rarity", 2, "sort_order", 1); // swapped: needs deferred unique checks
-      dataset.removePrinting(3).removeCard(3);
-      dataset.card(4, "Card D").printing(4, 4);
-      dataset.put("ability", row("id", 2, "text", "W・ブレイカー", "search_text", "W・ブレイカー"));
-      dataset.put(
-          "printing_side_ability",
-          row("printing_side_id", 4, "ability_id", 2, "position", 1, "indent_level", 1));
-      dataset.dataVersion("2026-12-02");
-      ImportResult result = importData(dataset);
+      // A renamed, set code changed, rarity sort orders swapped (needs deferred unique checks),
+      // C removed, D added with a second ability
+      ImportResult result = importData(Dataset.load("snapshot-v2.json"));
 
       assertThat(cardName(1)).isEqualTo("Card A2");
       assertThat(cardName(3)).isNull();
@@ -293,7 +281,7 @@ class CardDataImportServiceIntegrationTest extends IntegrationTestBase {
 
     @Test
     void reimportOfSameContentWritesNothing() {
-      DatasetBuilder dataset = DatasetBuilder.base();
+      Dataset dataset = Dataset.load("base.json");
       importData(dataset);
       var before =
           dsl.select(CARD.ID, CARD.NAME).from(CARD).orderBy(CARD.ID).fetchMap(CARD.ID, CARD.NAME);
@@ -308,7 +296,7 @@ class CardDataImportServiceIntegrationTest extends IntegrationTestBase {
 
     @Test
     void sameFileIsSkipped() {
-      Path file = DatasetBuilder.base().write(tempDir);
+      Path file = Dataset.load("base.json").write(tempDir);
       importService.importCardData(file);
 
       ImportResult second = importService.importCardData(file);
@@ -319,21 +307,21 @@ class CardDataImportServiceIntegrationTest extends IntegrationTestBase {
 
     @Test
     void rowWithoutReferencesIsDeletedWithoutRedirect() {
-      DatasetBuilder dataset = DatasetBuilder.base();
-      dataset.put("ability", row("id", 2, "text", "unused", "search_text", "unused"));
-      importData(dataset);
+      importData(
+          Dataset.load("base.json")
+              .addRow("ability", Map.of("id", 2, "text", "unused", "search_text", "unused")));
 
-      importData(dataset.remove("ability", 2).dataVersion("2026-12-02"));
+      importData(Dataset.load("base.json").dataVersion("2026-12-02"));
 
       assertThat(dsl.select(ABILITY.ID).from(ABILITY).fetch(ABILITY.ID)).containsExactly(1);
     }
 
     @Test
     void ignoresUnknownTablesFieldsAndNextIds() {
-      DatasetBuilder dataset = DatasetBuilder.base();
-      dataset.put("future_table", row("id", 1, "whatever", "x"));
+      Dataset dataset = Dataset.load("base.json");
+      dataset.addRow("future_table", Map.of("id", 1, "whatever", "x"));
       dataset.set("card", 1, "future_column", List.of(1, 2));
-      dataset.extraField("future_field", Map.of("a", 1));
+      dataset.field("future_field", Map.of("a", 1));
       dataset.formatVersion("3.7.0");
 
       ImportResult result = importData(dataset);
@@ -349,8 +337,7 @@ class CardDataImportServiceIntegrationTest extends IntegrationTestBase {
     @Test
     void skippedVersionsRenameAndMergeCards() {
       // v1: A, B, C
-      DatasetBuilder dataset = DatasetBuilder.base();
-      importData(dataset);
+      importData(Dataset.load("base.json"));
       createUserData();
       int tag = createTag("fav");
       dsl.insertInto(CARD_PRIVATE_TAG, CARD_PRIVATE_TAG.CARD_ID, CARD_PRIVATE_TAG.PRIVATE_TAG_ID)
@@ -365,14 +352,9 @@ class CardDataImportServiceIntegrationTest extends IntegrationTestBase {
       collectionEntry(2, 4);
 
       // v2 (never imported): A renamed
-      dataset
-          .set("card", 1, "name", "Card A renamed")
-          .set("card_side", 1, "name", "Card A renamed");
       // v3: B merged into C; B's printing now belongs to C
-      dataset.removeCard(2);
-      dataset.set("printing", 2, "card_id", 3).set("printing_side", 2, "card_side_id", 3);
-      dataset.redirect("card", 2, 3);
-      ImportResult result = importData(dataset.dataVersion("2026-12-03"));
+      Dataset dataset = Dataset.load("merge-v3.json");
+      ImportResult result = importData(dataset);
 
       assertThat(result.redirectsApplied()).isEqualTo(1);
       assertThat(cardName(1)).isEqualTo("Card A renamed");
@@ -411,7 +393,7 @@ class CardDataImportServiceIntegrationTest extends IntegrationTestBase {
 
     @Test
     void printingRedirectMergesUserData() {
-      DatasetBuilder dataset = DatasetBuilder.base();
+      Dataset dataset = Dataset.load("base.json");
       importData(dataset);
       createUserData();
       int tag = createTag("foil");
@@ -463,7 +445,7 @@ class CardDataImportServiceIntegrationTest extends IntegrationTestBase {
 
     @Test
     void chainedRedirectsAreFollowed() {
-      DatasetBuilder dataset = DatasetBuilder.base();
+      Dataset dataset = Dataset.load("base.json");
       importData(dataset);
       createUserData();
       collectionEntry(1, 1);
@@ -481,7 +463,7 @@ class CardDataImportServiceIntegrationTest extends IntegrationTestBase {
 
     @Test
     void removingReferencedPrintingWithoutRedirectFails() {
-      DatasetBuilder dataset = DatasetBuilder.base();
+      Dataset dataset = Dataset.load("base.json");
       importData(dataset);
       createUserData();
       collectionEntry(3, 1);
@@ -498,7 +480,7 @@ class CardDataImportServiceIntegrationTest extends IntegrationTestBase {
 
     @Test
     void redirectTargetMissingFromSnapshotFails() {
-      DatasetBuilder dataset = DatasetBuilder.base();
+      Dataset dataset = Dataset.load("base.json");
       importData(dataset);
 
       dataset.removePrinting(1).redirect("printing", 1, 99).dataVersion("2026-12-02");
@@ -515,7 +497,7 @@ class CardDataImportServiceIntegrationTest extends IntegrationTestBase {
     @Test
     void unsupportedMajorVersions() {
       for (String version : List.of("2.5.0", "4.0.0")) {
-        var dataset = DatasetBuilder.base().formatVersion(version);
+        var dataset = Dataset.load("base.json").formatVersion(version);
         assertThatThrownBy(() -> importData(dataset))
             .isInstanceOf(CardDataImportException.class)
             .hasMessageContaining(version);
@@ -524,7 +506,7 @@ class CardDataImportServiceIntegrationTest extends IntegrationTestBase {
 
     @Test
     void missingTable() {
-      var dataset = DatasetBuilder.base().withoutTable("soul");
+      var dataset = Dataset.load("base.json").withoutTable("soul");
       assertThatThrownBy(() -> importData(dataset))
           .isInstanceOf(CardDataImportException.class)
           .hasMessageContaining("soul");
@@ -655,7 +637,7 @@ class CardDataImportServiceIntegrationTest extends IntegrationTestBase {
           .values(2, tag)
           .execute();
 
-      Path file = DatasetBuilder.base().write(tempDir);
+      Path file = Dataset.load("base.json").write(tempDir);
       ImportResult result = importService.importCardData(file);
 
       assertThat(result.skipped()).isFalse();
@@ -726,7 +708,7 @@ class CardDataImportServiceIntegrationTest extends IntegrationTestBase {
           .values(10, tag)
           .execute();
 
-      importData(DatasetBuilder.base());
+      importData(Dataset.load("base.json"));
 
       assertThat(cards())
           .containsExactly(entry(1, "Card A"), entry(2, "Card B"), entry(3, "Card C"));
@@ -748,7 +730,7 @@ class CardDataImportServiceIntegrationTest extends IntegrationTestBase {
       collectionEntry(6, 1);
       deckEntry(5, 6, 1);
 
-      importData(DatasetBuilder.base());
+      importData(Dataset.load("base.json"));
 
       assertThat(cards())
           .containsExactly(entry(1, "Card A"), entry(2, "Card B"), entry(3, "Card C"));
@@ -763,7 +745,7 @@ class CardDataImportServiceIntegrationTest extends IntegrationTestBase {
       deckEntry(1, 2, 1); // Card A with a printing of Card B
       deckEntry(2, 2, 2);
 
-      importData(DatasetBuilder.base());
+      importData(Dataset.load("base.json"));
 
       assertThat(deckEntries()).containsExactly("2/2/3");
     }
@@ -775,7 +757,7 @@ class CardDataImportServiceIntegrationTest extends IntegrationTestBase {
       legacyCard(51, "Lonely");
       legacyPrinting(60, 50, "dm99-001");
 
-      importData(DatasetBuilder.base());
+      importData(Dataset.load("base.json"));
 
       assertThat(cards()).containsOnlyKeys(1, 2, 3);
       assertThat(dsl.select(PRINTING.DM_ID).from(PRINTING).fetch(PRINTING.DM_ID))
@@ -793,7 +775,7 @@ class CardDataImportServiceIntegrationTest extends IntegrationTestBase {
       wishlistEntry(51, null, 1);
       var before = cards();
 
-      var dataset = DatasetBuilder.base();
+      var dataset = Dataset.load("base.json");
       assertThatThrownBy(() -> importInSavepoint(dataset))
           .isInstanceOf(CardDataImportException.class)
           .hasMessageContaining("dm99-001")

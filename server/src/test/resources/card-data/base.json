@@ -1,0 +1,73 @@
+{
+  "format_version": "3.0.0",
+  "data_version": "2026-12-01",
+  "next_ids": {"set_group": 1, "product_type": 2, "card_set": 2, "rarity": 3, "card_type": 2, "race": 2, "soul": 1, "illustrator": 2, "card": 4, "card_side": 4, "card_civ_group": 4, "ability": 2, "printing": 4, "printing_side": 4},
+  "tables": {
+    "set_group": [],
+    "product_type": [
+      {"id": 1, "name": "expansion"}
+    ],
+    "card_set": [
+      {"id": 1, "name": "DM-01", "code": "dm01", "release_date": "2002-05-30", "product_type_id": 1, "set_group_id": null}
+    ],
+    "rarity": [
+      {"id": 1, "name": "C", "sort_order": 1},
+      {"id": 2, "name": "R", "sort_order": 3}
+    ],
+    "card_type": [
+      {"id": 1, "name": "クリーチャー"}
+    ],
+    "race": [
+      {"id": 1, "name": "ガーディアン"}
+    ],
+    "soul": [],
+    "illustrator": [
+      {"id": 1, "name": "Illustrator"}
+    ],
+    "card": [
+      {"id": 1, "name": "Card A", "is_twinpact": false, "deck_zone": "main", "sort_cost": 5, "sort_power": 5000, "sort_power_modifier": 1, "sort_civilization": [1]},
+      {"id": 2, "name": "Card B", "is_twinpact": false, "deck_zone": "main", "sort_cost": 5, "sort_power": 5000, "sort_power_modifier": 1, "sort_civilization": [1]},
+      {"id": 3, "name": "Card C", "is_twinpact": false, "deck_zone": "main", "sort_cost": 5, "sort_power": 5000, "sort_power_modifier": 1, "sort_civilization": [1]}
+    ],
+    "card_side": [
+      {"id": 1, "card_id": 1, "side_order": 0, "name": "Card A", "name_reading": null, "name_ruby": null, "cost": 5, "cost_is_infinity": false, "power": 5000, "power_is_infinity": false, "power_modifier": "none", "civilization_ids": [1]},
+      {"id": 2, "card_id": 2, "side_order": 0, "name": "Card B", "name_reading": null, "name_ruby": null, "cost": 5, "cost_is_infinity": false, "power": 5000, "power_is_infinity": false, "power_modifier": "none", "civilization_ids": [1]},
+      {"id": 3, "card_id": 3, "side_order": 0, "name": "Card C", "name_reading": null, "name_ruby": null, "cost": 5, "cost_is_infinity": false, "power": 5000, "power_is_infinity": false, "power_modifier": "none", "civilization_ids": [1]}
+    ],
+    "card_side_card_type": [
+      {"card_side_id": 1, "card_type_id": 1, "position": 0},
+      {"card_side_id": 2, "card_type_id": 1, "position": 0},
+      {"card_side_id": 3, "card_type_id": 1, "position": 0}
+    ],
+    "card_side_race": [
+      {"card_side_id": 1, "race_id": 1, "position": 0},
+      {"card_side_id": 2, "race_id": 1, "position": 0},
+      {"card_side_id": 3, "race_id": 1, "position": 0}
+    ],
+    "card_side_soul": [],
+    "card_civ_group": [
+      {"id": 1, "card_id": 1, "civilization_ids": [1], "includes_colorless_side": false},
+      {"id": 2, "card_id": 2, "civilization_ids": [1], "includes_colorless_side": false},
+      {"id": 3, "card_id": 3, "civilization_ids": [1], "includes_colorless_side": false}
+    ],
+    "ability": [
+      {"id": 1, "text": "ブロッカー", "search_text": "ブロッカー"}
+    ],
+    "printing": [
+      {"id": 1, "dm_id": "dm01-001", "takaratomy_id": "dm01-001", "card_id": 1, "set_id": 1, "collector_number": "1/110", "rarity_id": 1, "illustrator_id": 1},
+      {"id": 2, "dm_id": "dm01-002", "takaratomy_id": "dm01-002", "card_id": 2, "set_id": 1, "collector_number": "2/110", "rarity_id": 1, "illustrator_id": 1},
+      {"id": 3, "dm_id": "dm01-003", "takaratomy_id": "dm01-003", "card_id": 3, "set_id": 1, "collector_number": "3/110", "rarity_id": 1, "illustrator_id": 1}
+    ],
+    "printing_side": [
+      {"id": 1, "printing_id": 1, "card_side_id": 1, "flavor_text": null, "image_filename": "dm01-001.jpg"},
+      {"id": 2, "printing_id": 2, "card_side_id": 2, "flavor_text": null, "image_filename": "dm01-002.jpg"},
+      {"id": 3, "printing_id": 3, "card_side_id": 3, "flavor_text": null, "image_filename": "dm01-003.jpg"}
+    ],
+    "printing_side_ability": [
+      {"printing_side_id": 1, "ability_id": 1, "position": 0, "indent_level": 0},
+      {"printing_side_id": 2, "ability_id": 1, "position": 0, "indent_level": 0},
+      {"printing_side_id": 3, "ability_id": 1, "position": 0, "indent_level": 0}
+    ]
+  },
+  "redirects": []
+}
