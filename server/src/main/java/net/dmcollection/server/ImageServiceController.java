@@ -65,17 +65,16 @@ public class ImageServiceController {
     try {
       upstream =
           requestSpec
-              .exchangeToMono(
-                  response -> {
-                    HttpHeaders headers = copyResponseHeaders(response.headers().asHttpHeaders());
-                    if (method == HttpMethod.HEAD) {
-                      return Mono.just(new UpstreamResponse(response.statusCode(), headers, null));
-                    }
-                    return response
-                        .bodyToMono(byte[].class)
-                        .defaultIfEmpty(new byte[0])
-                        .map(body -> new UpstreamResponse(response.statusCode(), headers, body));
-                  })
+              .exchangeToMono(response -> {
+                HttpHeaders headers = copyResponseHeaders(response.headers().asHttpHeaders());
+                if (method == HttpMethod.HEAD) {
+                  return Mono.just(new UpstreamResponse(response.statusCode(), headers, null));
+                }
+                return response
+                    .bodyToMono(byte[].class)
+                    .defaultIfEmpty(new byte[0])
+                    .map(body -> new UpstreamResponse(response.statusCode(), headers, body));
+              })
               .block();
     } catch (WebClientRequestException _) {
       return ResponseEntity.status(HttpStatus.BAD_GATEWAY).build();
@@ -91,24 +90,22 @@ public class ImageServiceController {
 
   private static void copyRequestHeaders(
       HttpServletRequest request, WebClient.RequestHeadersSpec<?> requestSpec) {
-    FORWARDED_REQUEST_HEADERS.forEach(
-        headerName -> {
-          var values = request.getHeaders(headerName);
-          while (values.hasMoreElements()) {
-            requestSpec.header(headerName, values.nextElement());
-          }
-        });
+    FORWARDED_REQUEST_HEADERS.forEach(headerName -> {
+      var values = request.getHeaders(headerName);
+      while (values.hasMoreElements()) {
+        requestSpec.header(headerName, values.nextElement());
+      }
+    });
   }
 
   private static HttpHeaders copyResponseHeaders(HttpHeaders source) {
     HttpHeaders headers = new HttpHeaders();
-    FORWARDED_RESPONSE_HEADERS.forEach(
-        headerName -> {
-          var values = source.get(headerName);
-          if (values != null && !values.isEmpty()) {
-            headers.put(headerName, values);
-          }
-        });
+    FORWARDED_RESPONSE_HEADERS.forEach(headerName -> {
+      var values = source.get(headerName);
+      if (values != null && !values.isEmpty()) {
+        headers.put(headerName, values);
+      }
+    });
     return headers;
   }
 

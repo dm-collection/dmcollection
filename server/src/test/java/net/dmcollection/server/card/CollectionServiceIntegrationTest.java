@@ -53,11 +53,10 @@ class CollectionServiceIntegrationTest extends IntegrationTestBase {
 
     var result = collectionService.getSinglePrintingAmount(user.getId(), card.id());
     assertThat(result)
-        .hasValueSatisfying(
-            stub -> {
-              assertThat(stub.printingId()).isEqualTo(card.id());
-              assertThat(stub.amount()).isEqualTo(3);
-            });
+        .hasValueSatisfying(stub -> {
+          assertThat(stub.printingId()).isEqualTo(card.id());
+          assertThat(stub.amount()).isEqualTo(3);
+        });
   }
 
   @Test
@@ -108,11 +107,10 @@ class CollectionServiceIntegrationTest extends IntegrationTestBase {
 
     assertThat(result.cardPage().getContent())
         .hasSize(1)
-        .allSatisfy(
-            cardStub -> {
-              assertThat(cardStub.printings().getFirst().officialId()).isEqualTo("dmr08-021");
-              assertThat(cardStub.printings().getFirst().amount()).isEqualTo(5000);
-            });
+        .allSatisfy(cardStub -> {
+          assertThat(cardStub.printings().getFirst().officialId()).isEqualTo("dmr08-021");
+          assertThat(cardStub.printings().getFirst().amount()).isEqualTo(5000);
+        });
     assertThat(result.info().numberOfCards()).isEqualTo(1);
     assertThat(result.info().numberOfCopies()).isEqualTo(5000);
   }
@@ -201,24 +199,21 @@ class CollectionServiceIntegrationTest extends IntegrationTestBase {
 
     assertThat(history)
         .hasSize(3)
-        .anySatisfy(
-            h -> {
-              assertThat(h.getPrintingId()).isEqualTo(updated.id());
-              assertThat(h.getPreviousQty()).isEqualTo(3);
-              assertThat(h.getNewQty()).isEqualTo(9);
-            })
-        .anySatisfy(
-            h -> {
-              assertThat(h.getPrintingId()).isEqualTo(added.id());
-              assertThat(h.getPreviousQty()).isZero();
-              assertThat(h.getNewQty()).isEqualTo(5);
-            })
-        .anySatisfy(
-            h -> {
-              assertThat(h.getPrintingId()).isEqualTo(removed.id());
-              assertThat(h.getPreviousQty()).isEqualTo(4);
-              assertThat(h.getNewQty()).isZero();
-            })
+        .anySatisfy(h -> {
+          assertThat(h.getPrintingId()).isEqualTo(updated.id());
+          assertThat(h.getPreviousQty()).isEqualTo(3);
+          assertThat(h.getNewQty()).isEqualTo(9);
+        })
+        .anySatisfy(h -> {
+          assertThat(h.getPrintingId()).isEqualTo(added.id());
+          assertThat(h.getPreviousQty()).isZero();
+          assertThat(h.getNewQty()).isEqualTo(5);
+        })
+        .anySatisfy(h -> {
+          assertThat(h.getPrintingId()).isEqualTo(removed.id());
+          assertThat(h.getPreviousQty()).isEqualTo(4);
+          assertThat(h.getNewQty()).isZero();
+        })
         .allSatisfy(h -> assertThat(h.getLabel()).isEqualTo(HISTORY_LABEL_IMPORT))
         .noneSatisfy(h -> assertThat(h.getPrintingId()).isEqualTo(unchanged.id()));
   }

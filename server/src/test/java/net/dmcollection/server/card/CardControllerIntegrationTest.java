@@ -101,12 +101,12 @@ class CardControllerIntegrationTest extends IntegrationTestBase {
         .testCard("ctrl-reading-1")
         .withName("天空の守護者")
         .withReading("てんくうのしゅごしゃ")
-        .firstSide(
-            side ->
-                side.withRuby(
-                    """
-                    [{"text": "天空", "ruby": "てんくう"}, {"text": "の", "ruby": null},
-                     {"text": "守護者", "ruby": "しゅごしゃ"}]"""))
+        .firstSide(side ->
+            side.withRuby(
+                """
+                [{"text": "天空", "ruby": "てんくう"}, {"text": "の", "ruby": null},
+                 {"text": "守護者", "ruby": "しゅごしゃ"}]\
+                """))
         .build();
 
     mockMvc

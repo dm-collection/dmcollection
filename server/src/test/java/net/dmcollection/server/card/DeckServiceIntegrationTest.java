@@ -134,25 +134,24 @@ class DeckServiceIntegrationTest extends IntegrationTestBase {
     assertThat(deck.cards()).hasSize(3);
     deck.cards().stream()
         .flatMap(c -> c.printings().stream())
-        .forEach(
-            printing -> {
-              switch (printing.officialId()) {
-                case "dm01-001":
-                  assertThat(printing.amount()).isEqualTo(4);
-                  assertThat(printing.collectionAmount()).isEqualTo(10);
-                  break;
-                case "dm24ex2-040":
-                  assertThat(printing.amount()).isEqualTo(2);
-                  assertThat(printing.collectionAmount()).isEqualTo(3);
-                  break;
-                case "dmr08-021":
-                  assertThat(printing.amount()).isEqualTo(1);
-                  assertThat(printing.collectionAmount()).isZero();
-                  break;
-                default:
-                  throw new AssertionError("Unexpected card: " + printing.officialId());
-              }
-            });
+        .forEach(printing -> {
+          switch (printing.officialId()) {
+            case "dm01-001":
+              assertThat(printing.amount()).isEqualTo(4);
+              assertThat(printing.collectionAmount()).isEqualTo(10);
+              break;
+            case "dm24ex2-040":
+              assertThat(printing.amount()).isEqualTo(2);
+              assertThat(printing.collectionAmount()).isEqualTo(3);
+              break;
+            case "dmr08-021":
+              assertThat(printing.amount()).isEqualTo(1);
+              assertThat(printing.collectionAmount()).isZero();
+              break;
+            default:
+              throw new AssertionError("Unexpected card: " + printing.officialId());
+          }
+        });
   }
 
   @Test

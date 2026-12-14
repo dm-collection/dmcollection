@@ -175,17 +175,16 @@ class CardQueryBenchmark extends IntegrationTestBase {
   }
 
   private String explain(String sql) {
-    return dsl.connectionResult(
-        conn -> {
-          var sb = new StringBuilder();
-          try (var st = conn.createStatement();
-              var rs = st.executeQuery("EXPLAIN (ANALYZE, BUFFERS, SETTINGS) " + sql)) {
-            while (rs.next()) {
-              sb.append(rs.getString(1)).append('\n');
-            }
-          }
-          return sb.toString();
-        });
+    return dsl.connectionResult(conn -> {
+      var sb = new StringBuilder();
+      try (var st = conn.createStatement();
+          var rs = st.executeQuery("EXPLAIN (ANALYZE, BUFFERS, SETTINGS) " + sql)) {
+        while (rs.next()) {
+          sb.append(rs.getString(1)).append('\n');
+        }
+      }
+      return sb.toString();
+    });
   }
 
   private static Stats stats(double[] times) {

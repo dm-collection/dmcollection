@@ -69,34 +69,31 @@ public class SecurityConfig {
   @Bean
   public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
 
-    http.authorizeHttpRequests(
-            auth ->
-                // Permit access to static resources needed for frontend
-                auth.requestMatchers("/", "/index.html", "/_app/**")
-                    .permitAll()
-                    .requestMatchers(
-                        HttpMethod.POST,
-                        "/api/auth/login",
-                        "/api/auth/register",
-                        "/api/auth/checkUsername")
-                    .permitAll()
-                    .requestMatchers(HttpMethod.GET, "/api/auth/register", "/api/auth/available")
-                    .permitAll()
-                    .requestMatchers("/image/**")
-                    .authenticated()
-                    .requestMatchers("/api/**")
-                    .authenticated()
-                    .anyRequest()
-                    .authenticated())
-        .csrf(
-            csrf ->
-                csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
-                    .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler()))
-        .sessionManagement(
-            session ->
-                session
-                    .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
-                    .sessionFixation(SessionFixationConfigurer::changeSessionId))
+    http.authorizeHttpRequests(auth ->
+            // Permit access to static resources needed for frontend
+            auth.requestMatchers("/", "/index.html", "/_app/**")
+                .permitAll()
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/auth/login",
+                    "/api/auth/register",
+                    "/api/auth/checkUsername")
+                .permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/auth/register", "/api/auth/available")
+                .permitAll()
+                .requestMatchers("/image/**")
+                .authenticated()
+                .requestMatchers("/api/**")
+                .authenticated()
+                .anyRequest()
+                .authenticated())
+        .csrf(csrf ->
+            csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler()))
+        .sessionManagement(session ->
+            session
+                .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+                .sessionFixation(SessionFixationConfigurer::changeSessionId))
         .rememberMe(remember -> remember.rememberMeServices(rememberMeServices()))
         // Configure Exception Handling (custom entry point for SPA routing)
         .exceptionHandling(
