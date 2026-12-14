@@ -58,53 +58,49 @@ public class TestFixtureBuilder {
   public PrintingStub createFourSides() {
     return this.testCard("dmbd13-001")
         .withSetCode("dmbd13")
-        .firstSide(
-            side ->
-                side.withName("激浪のリュウセイ・スプラッシュ")
-                    .water()
-                    .cost(7)
-                    .power(5000)
-                    .races("ブルー・コマンド・ドラゴン", "ハンター")
-                    .withAbility(
-                        "このクリーチャーがバトルゾーンに出た時、カードを１枚引く。その後、相手のクリーチャーを１体選ぶ。次の自分のターンのはじめまで、そのクリーチャーは攻撃もブロックもできない。")
-                    .withAbility(
-                        "覚醒 ：自分のターンのはじめに、バトルゾーンに自分の火と自然のサイキック・クリーチャーがそれぞれ１体以上あれば、このクリーチャーをコストの大きいほうに裏返す。"))
-        .secondSide(
-            side ->
-                side.withName("灼熱のリュウセイ・ボルケーノ")
-                    .fire()
-                    .cost(7)
-                    .power(5000)
-                    .races("レッド・コマンド・ドラゴン", "ハンター")
-                    .withAbility(
-                        "このクリーチャーがバトルゾーンに出た時、相手は自身の山札の上から３枚を表向きにする。そのうちの１枚のコスト以下のコストを持つ相手のクリーチャーを１体破壊する。その後、相手は表向きにした３枚を好きな順序で山札の一番下に置く。")
-                    .withAbility(
-                        "覚醒 ：自分のターンのはじめに、バトルゾーンに自分の水と自然のサイキック・クリーチャーがそれぞれ１体以上あれば、このクリーチャーをコストの大きいほうに裏返す。"))
-        .thirdSide(
-            side ->
-                side.withName("大地のリュウセイ・ガイア")
-                    .nature()
-                    .cost(7)
-                    .power(7000)
-                    .races("グリーン・コマンド・ドラゴン", "ハンター")
-                    .withAbility("W・ブレイカー")
-                    .withAbility(
-                        "このクリーチャーがバトルゾーンに出た時、自分の山札の上から１枚目をマナゾーンに置く。その後、カードを１枚、自分のマナゾーンから手札に戻してもよい。")
-                    .withAbility(
-                        "覚醒 ：自分のターンのはじめに、バトルゾーンに自分の水と火のサイキック・クリーチャーがそれぞれ１体以上あれば、このクリーチャーをコストの大きいほうに裏返す。"))
-        .fourthSide(
-            side ->
-                side.withName("真羅万龍 リュウセイ・ザ・ファイナル")
-                    .water()
-                    .fire()
-                    .nature()
-                    .cost(21)
-                    .power(11000)
-                    .races("レインボー・コマンド・ドラゴン", "ハンター")
-                    .withAbility("W・ブレイカー")
-                    .withAbility(
-                        "このクリーチャーが攻撃する時、カードを１枚引き、自分の山札の上から１枚目をマナゾーンに置く。その後、相手のクリーチャーを１体選んでもよい。その選んだクリーチャーとこのクリーチャーをバトルさせる。")
-                    .withAbility("パラレル解除（このクリーチャーがバトルゾーンを離れる時、かわりにこのクリーチャーを裏返し、その３体のうちの１体にする）"))
+        .firstSide(side ->
+            side.withName("激浪のリュウセイ・スプラッシュ")
+                .water()
+                .cost(7)
+                .power(5000)
+                .races("ブルー・コマンド・ドラゴン", "ハンター")
+                .withAbility(
+                    "このクリーチャーがバトルゾーンに出た時、カードを１枚引く。その後、相手のクリーチャーを１体選ぶ。次の自分のターンのはじめまで、そのクリーチャーは攻撃もブロックもできない。")
+                .withAbility(
+                    "覚醒 ：自分のターンのはじめに、バトルゾーンに自分の火と自然のサイキック・クリーチャーがそれぞれ１体以上あれば、このクリーチャーをコストの大きいほうに裏返す。"))
+        .secondSide(side ->
+            side.withName("灼熱のリュウセイ・ボルケーノ")
+                .fire()
+                .cost(7)
+                .power(5000)
+                .races("レッド・コマンド・ドラゴン", "ハンター")
+                .withAbility(
+                    "このクリーチャーがバトルゾーンに出た時、相手は自身の山札の上から３枚を表向きにする。そのうちの１枚のコスト以下のコストを持つ相手のクリーチャーを１体破壊する。その後、相手は表向きにした３枚を好きな順序で山札の一番下に置く。")
+                .withAbility(
+                    "覚醒 ：自分のターンのはじめに、バトルゾーンに自分の水と自然のサイキック・クリーチャーがそれぞれ１体以上あれば、このクリーチャーをコストの大きいほうに裏返す。"))
+        .thirdSide(side ->
+            side.withName("大地のリュウセイ・ガイア")
+                .nature()
+                .cost(7)
+                .power(7000)
+                .races("グリーン・コマンド・ドラゴン", "ハンター")
+                .withAbility("W・ブレイカー")
+                .withAbility(
+                    "このクリーチャーがバトルゾーンに出た時、自分の山札の上から１枚目をマナゾーンに置く。その後、カードを１枚、自分のマナゾーンから手札に戻してもよい。")
+                .withAbility(
+                    "覚醒 ：自分のターンのはじめに、バトルゾーンに自分の水と火のサイキック・クリーチャーがそれぞれ１体以上あれば、このクリーチャーをコストの大きいほうに裏返す。"))
+        .fourthSide(side ->
+            side.withName("真羅万龍 リュウセイ・ザ・ファイナル")
+                .water()
+                .fire()
+                .nature()
+                .cost(21)
+                .power(11000)
+                .races("レインボー・コマンド・ドラゴン", "ハンター")
+                .withAbility("W・ブレイカー")
+                .withAbility(
+                    "このクリーチャーが攻撃する時、カードを１枚引き、自分の山札の上から１枚目をマナゾーンに置く。その後、相手のクリーチャーを１体選んでもよい。その選んだクリーチャーとこのクリーチャーをバトルさせる。")
+                .withAbility("パラレル解除（このクリーチャーがバトルゾーンを離れる時、かわりにこのクリーチャーを裏返し、その３体のうちの１体にする）"))
         .withAllTypes(PSYCHIC_CREATURE)
         .build();
   }
@@ -535,16 +531,15 @@ public class TestFixtureBuilder {
       }
 
       return this.printings.stream()
-          .map(
-              printing ->
-                  new PrintingStub(
-                      printing.id,
-                      printing.officialId,
-                      printing.idText,
-                      printing.setCode,
-                      printing.setRelease,
-                      printing.collectionQuantity,
-                      printing.imageFileNames))
+          .map(printing ->
+              new PrintingStub(
+                  printing.id,
+                  printing.officialId,
+                  printing.idText,
+                  printing.setCode,
+                  printing.setRelease,
+                  printing.collectionQuantity,
+                  printing.imageFileNames))
           .toList();
     }
 

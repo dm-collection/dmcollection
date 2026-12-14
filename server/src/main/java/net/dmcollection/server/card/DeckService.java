@@ -83,15 +83,14 @@ public class DeckService {
         .where(DECK.USER_ID.eq(userId))
         .groupBy(DECK.ID)
         .orderBy(DECK.UPDATED_AT.desc(), DECK.NAME.asc())
-        .fetch(
-            r ->
-                new DeckInfo(
-                    r.get(DECK.ID),
-                    r.get(DECK.NAME),
-                    r.get(CARD_COUNT),
-                    r.get(COPIES_COUNT),
-                    r.get(DECK.UPDATED_AT).toLocalDateTime(),
-                    r.get(DECK.USER_ID)));
+        .fetch(r ->
+            new DeckInfo(
+                r.get(DECK.ID),
+                r.get(DECK.NAME),
+                r.get(CARD_COUNT),
+                r.get(COPIES_COUNT),
+                r.get(DECK.UPDATED_AT).toLocalDateTime(),
+                r.get(DECK.USER_ID)));
   }
 
   @Transactional
@@ -306,10 +305,7 @@ public class DeckService {
 
     var rows =
         dsl.select(
-                PRINTING.DM_ID,
-                CARD_SIDE.NAME,
-                CARD_SIDE.SIDE_ORDER,
-                DECK_VERSION_ENTRY.QUANTITY)
+                PRINTING.DM_ID, CARD_SIDE.NAME, CARD_SIDE.SIDE_ORDER, DECK_VERSION_ENTRY.QUANTITY)
             .from(DECK_VERSION_ENTRY)
             .join(DECK_VERSION)
             .on(
@@ -323,13 +319,12 @@ public class DeckService {
             .on(CARD_SIDE.CARD_ID.eq(PRINTING.CARD_ID))
             .where(DECK_VERSION.DECK_ID.eq(deckId))
             .orderBy(PRINTING.DM_ID, CARD_SIDE.SIDE_ORDER)
-            .fetch(
-                r ->
-                    new ExportRow(
-                        r.get(PRINTING.DM_ID),
-                        r.get(CARD_SIDE.NAME),
-                        r.get(CARD_SIDE.SIDE_ORDER),
-                        r.get(DECK_VERSION_ENTRY.QUANTITY)));
+            .fetch(r ->
+                new ExportRow(
+                    r.get(PRINTING.DM_ID),
+                    r.get(CARD_SIDE.NAME),
+                    r.get(CARD_SIDE.SIDE_ORDER),
+                    r.get(DECK_VERSION_ENTRY.QUANTITY)));
 
     Map<String, List<ExportRow>> byPrinting = new LinkedHashMap<>();
     for (ExportRow row : rows) {
@@ -338,18 +333,17 @@ public class DeckService {
 
     List<DeckCardExport> cardExports =
         byPrinting.entrySet().stream()
-            .map(
-                entry -> {
-                  String officialSiteId = entry.getKey();
-                  List<ExportRow> sideRows = entry.getValue();
-                  String cardName =
-                      sideRows.stream()
-                          .map(ExportRow::sideName)
-                          .filter(Objects::nonNull)
-                          .collect(Collectors.joining("／"));
-                  int quantity = sideRows.getFirst().quantity();
-                  return new DeckCardExport(cardName, officialSiteId, quantity);
-                })
+            .map(entry -> {
+              String officialSiteId = entry.getKey();
+              List<ExportRow> sideRows = entry.getValue();
+              String cardName =
+                  sideRows.stream()
+                      .map(ExportRow::sideName)
+                      .filter(Objects::nonNull)
+                      .collect(Collectors.joining("／"));
+              int quantity = sideRows.getFirst().quantity();
+              return new DeckCardExport(cardName, officialSiteId, quantity);
+            })
             .toList();
 
     int total = cardExports.stream().mapToInt(DeckCardExport::amount).sum();
@@ -392,18 +386,17 @@ public class DeckService {
             .join(CARD)
             .on(DECK_VERSION_ENTRY.CARD_ID.eq(CARD.ID))
             .orderBy(PRINTING.DM_ID)
-            .fetch(
-                r ->
-                    new EntryRow(
-                        r.get(DECK_VERSION_ENTRY.CARD_ID),
-                        r.get(CARD.NAME),
-                        r.get(CARD.DECK_ZONE),
-                        r.get(CARD.SORT_CIVILIZATION),
-                        r.get(DECK_VERSION_ENTRY.PRINTING_ID),
-                        r.get(PRINTING.DM_ID),
-                        r.get(PRINTING.COLLECTOR_NUMBER),
-                        r.get(DECK_VERSION_ENTRY.QUANTITY),
-                        r.get(imageFileNames).stream().filter(Objects::nonNull).toList()));
+            .fetch(r ->
+                new EntryRow(
+                    r.get(DECK_VERSION_ENTRY.CARD_ID),
+                    r.get(CARD.NAME),
+                    r.get(CARD.DECK_ZONE),
+                    r.get(CARD.SORT_CIVILIZATION),
+                    r.get(DECK_VERSION_ENTRY.PRINTING_ID),
+                    r.get(PRINTING.DM_ID),
+                    r.get(PRINTING.COLLECTOR_NUMBER),
+                    r.get(DECK_VERSION_ENTRY.QUANTITY),
+                    r.get(imageFileNames).stream().filter(Objects::nonNull).toList()));
 
     Map<Integer, List<EntryRow>> byCard = new HashMap<>();
     for (EntryRow row : rows) {
@@ -440,15 +433,14 @@ public class DeckService {
   private DeckCardStub toCardStub(List<EntryRow> entries, Map<Integer, Integer> collectionAmounts) {
     List<DeckPrintingStub> deckPrintings =
         entries.stream()
-            .map(
-                e ->
-                    new DeckPrintingStub(
-                        e.printingId(),
-                        e.officialSiteId(),
-                        e.collectorNumber(),
-                        e.quantity(),
-                        collectionAmounts.getOrDefault(e.printingId(), 0),
-                        e.imageFilenames()))
+            .map(e ->
+                new DeckPrintingStub(
+                    e.printingId(),
+                    e.officialSiteId(),
+                    e.collectorNumber(),
+                    e.quantity(),
+                    collectionAmounts.getOrDefault(e.printingId(), 0),
+                    e.imageFilenames()))
             .toList();
     return new DeckCardStub(
         entries.getFirst().cardId,

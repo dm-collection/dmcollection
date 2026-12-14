@@ -142,18 +142,16 @@ public class CardQueryService {
                             .and(printingCondition(filter, raritySortOrder)))
                     .orderBy(printingOrderFields(filter)))
             .as("printings")
-            .convertFrom(
-                r ->
-                    r.map(
-                        p ->
-                            new PrintingStub(
-                                p.get(PRINTING.ID),
-                                p.get(PRINTING.DM_ID),
-                                p.get(PRINTING.COLLECTOR_NUMBER),
-                                p.get(CARD_SET.CODE),
-                                p.get(CARD_SET.RELEASE_DATE),
-                                p.get(AMOUNT_FIELD),
-                                p.get(printingSides).stream().filter(Objects::nonNull).toList())));
+            .convertFrom(r ->
+                r.map(p ->
+                    new PrintingStub(
+                        p.get(PRINTING.ID),
+                        p.get(PRINTING.DM_ID),
+                        p.get(PRINTING.COLLECTOR_NUMBER),
+                        p.get(CARD_SET.CODE),
+                        p.get(CARD_SET.RELEASE_DATE),
+                        p.get(AMOUNT_FIELD),
+                        p.get(printingSides).stream().filter(Objects::nonNull).toList())));
     var cardAggregates =
         select(
                 PRINTING.CARD_ID,
@@ -232,9 +230,7 @@ public class CardQueryService {
   private static Field<String> printIdOfReleaseAgg(SortOrder order) {
     return arrayGet(
             arrayAgg(PRINTING.DM_ID)
-                .orderBy(
-                    CARD_SET.RELEASE_DATE.sort(order),
-                    PRINTING.DM_ID.collate("C").asc()),
+                .orderBy(CARD_SET.RELEASE_DATE.sort(order), PRINTING.DM_ID.collate("C").asc()),
             1)
         .collate("C");
   }
@@ -242,30 +238,29 @@ public class CardQueryService {
   private static List<OrderField<?>> printingOrderFields(SearchFilter filter) {
     var sort = filter.pageable().getSort();
     List<OrderField<?>> fields = new ArrayList<>();
-    sort.forEach(
-        order -> {
-          SortOrder sortOrder = order.isAscending() ? SortOrder.ASC : SortOrder.DESC;
-          switch (order.getProperty()) {
-            case SORT_AMOUNT:
-              {
-                var field = COLLECTION_ENTRY.QUANTITY.sort(sortOrder);
-                field = sortOrder == SortOrder.ASC ? field.nullsFirst() : field.nullsLast();
-                fields.add(field);
-                break;
-              }
-            case SORT_RELEASE:
-              {
-                fields.add(CARD_SET.RELEASE_DATE.sort(sortOrder));
-                break;
-              }
-            case SORT_RARITY:
-              {
-                fields.add(RARITY.SORT_ORDER.sort(sortOrder).nullsLast());
-                break;
-              }
-            default:
+    sort.forEach(order -> {
+      SortOrder sortOrder = order.isAscending() ? SortOrder.ASC : SortOrder.DESC;
+      switch (order.getProperty()) {
+        case SORT_AMOUNT:
+          {
+            var field = COLLECTION_ENTRY.QUANTITY.sort(sortOrder);
+            field = sortOrder == SortOrder.ASC ? field.nullsFirst() : field.nullsLast();
+            fields.add(field);
+            break;
           }
-        });
+        case SORT_RELEASE:
+          {
+            fields.add(CARD_SET.RELEASE_DATE.sort(sortOrder));
+            break;
+          }
+        case SORT_RARITY:
+          {
+            fields.add(RARITY.SORT_ORDER.sort(sortOrder).nullsLast());
+            break;
+          }
+        default:
+      }
+    });
     if (sort.stream().noneMatch(order -> SORT_RELEASE.equals(order.getProperty()))) {
       fields.add(CARD_SET.RELEASE_DATE.desc());
     }
@@ -277,29 +272,28 @@ public class CardQueryService {
       SearchFilter filter, Table<?> cards, Table<?> aggregates) {
     var sort = filter.pageable().getSort();
     List<OrderField<?>> fields = new ArrayList<>();
-    sort.forEach(
-        order -> {
-          Field<?> field =
-              switch (order.getProperty()) {
-                case SORT_COST -> cards.field(CARD.SORT_COST);
-                case SORT_POWER -> cards.field(CARD.SORT_POWER);
-                case SORT_RARITY -> aggregates.field(CARD_RARITY_AGG);
-                case SORT_RELEASE ->
-                    order.isAscending()
-                        ? aggregates.field(CARD_RELEASE_AGG, LocalDate.class)
-                        : aggregates.field(CARD_UPDATED_AGG);
-                case SORT_AMOUNT -> aggregates.field(CARD_COPIES_AGG);
-                default -> null;
-              };
-          if (field != null) {
-            SortOrder sortOrder = order.isAscending() ? SortOrder.ASC : SortOrder.DESC;
-            var sortField = field.sort(sortOrder).nullsLast();
-            fields.add(sortField);
-            if (order.getProperty().equals(SORT_POWER)) {
-              fields.add(cards.field(CARD.SORT_POWER_MODIFIER).sort(sortOrder));
-            }
-          }
-        });
+    sort.forEach(order -> {
+      Field<?> field =
+          switch (order.getProperty()) {
+            case SORT_COST -> cards.field(CARD.SORT_COST);
+            case SORT_POWER -> cards.field(CARD.SORT_POWER);
+            case SORT_RARITY -> aggregates.field(CARD_RARITY_AGG);
+            case SORT_RELEASE ->
+                order.isAscending()
+                    ? aggregates.field(CARD_RELEASE_AGG, LocalDate.class)
+                    : aggregates.field(CARD_UPDATED_AGG);
+            case SORT_AMOUNT -> aggregates.field(CARD_COPIES_AGG);
+            default -> null;
+          };
+      if (field != null) {
+        SortOrder sortOrder = order.isAscending() ? SortOrder.ASC : SortOrder.DESC;
+        var sortField = field.sort(sortOrder).nullsLast();
+        fields.add(sortField);
+        if (order.getProperty().equals(SORT_POWER)) {
+          fields.add(cards.field(CARD.SORT_POWER_MODIFIER).sort(sortOrder));
+        }
+      }
+    });
     var sortByRelease =
         sort.stream().filter(order -> SORT_RELEASE.equals(order.getProperty())).findFirst();
     if (sortByRelease.isEmpty()) {

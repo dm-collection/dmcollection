@@ -27,15 +27,14 @@ public class UserService implements UserDetailsService {
   public User loadUserByUsername(String username) throws UsernameNotFoundException {
     return dsl.selectFrom(APP_USER)
         .where(APP_USER.USERNAME.eq(username))
-        .fetchOptional(
-            r ->
-                new User(
-                    r.get(APP_USER.ID),
-                    r.get(APP_USER.USERNAME),
-                    r.get(APP_USER.PASSWORD_HASH),
-                    r.get(APP_USER.DISPLAY_NAME),
-                    r.get(APP_USER.AVATAR_PATH),
-                    r.get(APP_USER.IS_ADMIN)))
+        .fetchOptional(r ->
+            new User(
+                r.get(APP_USER.ID),
+                r.get(APP_USER.USERNAME),
+                r.get(APP_USER.PASSWORD_HASH),
+                r.get(APP_USER.DISPLAY_NAME),
+                r.get(APP_USER.AVATAR_PATH),
+                r.get(APP_USER.IS_ADMIN)))
         .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
   }
 
@@ -48,15 +47,14 @@ public class UserService implements UserDetailsService {
             .onConflict(APP_USER.USERNAME)
             .doNothing()
             .returning()
-            .fetchOne(
-                r ->
-                    new User(
-                        r.get(APP_USER.ID),
-                        r.get(APP_USER.USERNAME),
-                        r.get(APP_USER.PASSWORD_HASH),
-                        r.get(APP_USER.DISPLAY_NAME),
-                        r.get(APP_USER.AVATAR_PATH),
-                        r.get(APP_USER.IS_ADMIN)));
+            .fetchOne(r ->
+                new User(
+                    r.get(APP_USER.ID),
+                    r.get(APP_USER.USERNAME),
+                    r.get(APP_USER.PASSWORD_HASH),
+                    r.get(APP_USER.DISPLAY_NAME),
+                    r.get(APP_USER.AVATAR_PATH),
+                    r.get(APP_USER.IS_ADMIN)));
     return Optional.ofNullable(newUser);
   }
 

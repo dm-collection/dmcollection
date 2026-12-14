@@ -67,7 +67,12 @@ public class V2Importer {
       for (ChangeEntry change : changes) {
         historyInsert =
             historyInsert.values(
-                userId, HISTORY_LABEL_IMPORT, change.printingId(), change.previousQty(), change.newQty(), now);
+                userId,
+                HISTORY_LABEL_IMPORT,
+                change.printingId(),
+                change.previousQty(),
+                change.newQty(),
+                now);
       }
       historyInsert.execute();
     }
