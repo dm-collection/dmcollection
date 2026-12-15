@@ -194,9 +194,9 @@
       <build>
         <plugins>
           <plugin>
-            <groupId>dev.sivalabs</groupId>
+            <groupId>org.testcontainers</groupId>
             <artifactId>testcontainers-jooq-codegen-maven-plugin</artifactId>
-            <version>1.0.0</version>
+            <version>0.0.5</version>
             <dependencies>
               <dependency>
                 <groupId>org.testcontainers</groupId>
