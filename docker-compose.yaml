@@ -1,6 +1,6 @@
 services:
   db:
-    image: docker.io/postgres:18-alpine
+    image: docker.io/postgres:19-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: dmcollection
