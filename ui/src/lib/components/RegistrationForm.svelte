@@ -95,8 +95,9 @@
 						maxlength="72"
 						required
 					/>
-					<span class="hidden text-sm text-red-700 peer-user-invalid:block">{passwordValidity}</span
-					>
+					<span class="hidden text-sm text-red-700 peer-user-invalid:block">
+						{passwordValidity}
+					</span>
 				</div>
 			</div>
 			{#if codeRequired}
@@ -131,15 +132,21 @@
 			<p>Make sure to save it in a password manager.</p>
 		</div>
 
-		<button class="btn-primary mx-auto justify-center md:w-1/3" type="button" onclick={handleSubmit}
-			>Create Account</button
+		<button
+			class="btn-primary mx-auto justify-center md:w-1/3"
+			type="button"
+			onclick={handleSubmit}
 		>
+			Create Account
+		</button>
 
 		<p class="self-center">
 			Already have an account? <a
 				class="cursor-pointer text-inherit text-teal-700 underline visited:text-violet-700 visited:decoration-dashed"
-				href="/login">Sign in here</a
+				href="/login"
 			>
+				Sign in here
+			</a>
 		</p>
 	</div>
 </form>

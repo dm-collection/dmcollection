@@ -185,8 +185,8 @@
 				{#if uploading}
 					<CircleNotchIcon class="animate-spin"></CircleNotchIcon>
 				{/if}
-				Import</button
-			>
+				Import
+			</button>
 		</div>
 	</div>
 </dialog>
@@ -199,16 +199,16 @@
 			class="inline-flex items-center rounded-md border bg-white py-2 pr-3 pl-2 enabled:border-teal-700 enabled:text-teal-700 enabled:hover:bg-teal-700 enabled:hover:text-teal-50 disabled:border-slate-300 disabled:text-slate-300"
 		>
 			<DownloadSimpleIcon size="1.5em" class="mr-2"></DownloadSimpleIcon>
-			Export</button
-		>
+			Export
+		</button>
 		<button
 			type="button"
 			class="inline-flex items-center rounded-md border bg-white py-2 pr-3 pl-2 enabled:border-teal-700 enabled:text-teal-700 enabled:hover:bg-teal-700 enabled:hover:text-teal-50 disabled:border-slate-300 disabled:text-slate-300"
 			onclick={showDialog}
 		>
 			<UploadSimpleIcon size="1.5em" class="mr-2"></UploadSimpleIcon>
-			Import</button
-		>
+			Import
+		</button>
 	</form>
 </div>
 <div class="flex flex-row gap-4">

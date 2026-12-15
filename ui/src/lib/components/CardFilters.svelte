@@ -297,11 +297,11 @@
 		<fieldset class="flex-col items-start gap-2">
 			<legend class="text-sm font-medium">数</legend>
 			<div class="flex-row gap-2">
-				<label for="fromCost"
-					>コスト<select class="select" bind:value={costSelectLabel} onchange={changeCostSelect}
-						><option value={eq}>{eq}</option><option value={range}>{range}</option></select
-					></label
-				>
+				<label for="fromCost">
+					コスト<select class="select" bind:value={costSelectLabel} onchange={changeCostSelect}>
+						<option value={eq}>{eq}</option><option value={range}>{range}</option>
+					</select>
+				</label>
 				<input
 					class="w-20 rounded-md border border-gray-300 bg-white p-1 text-gray-700 sm:text-sm"
 					id="fromCost"
@@ -328,12 +328,12 @@
 				/>
 			</div>
 			<div class="flex-row gap-2">
-				<label for="fromPower"
-					>パワー<select class="select" bind:value={powerSelectLabel} onchange={changePowerSelect}
-						><option value={eq}>{eq}</option>
+				<label for="fromPower">
+					パワー<select class="select" bind:value={powerSelectLabel} onchange={changePowerSelect}>
+						<option value={eq}>{eq}</option>
 						<option value={range}>{range}</option>
-					</select></label
-				>
+					</select>
+				</label>
 				<input
 					class="w-20 rounded-md border border-gray-300 bg-white p-1 text-gray-700 sm:text-sm"
 					id="fromPower"
@@ -429,8 +429,9 @@
 					<option
 						value={sortOption}
 						disabled={selectedSort2.order.property == sortOption.order.property}
-						>{sortOption.label}</option
 					>
+						{sortOption.label}
+					</option>
 				{/each}
 			</select>
 		</div>
@@ -439,8 +440,9 @@
 			aria-label="Switch sorting order"
 			disabled={selectedSort2.order.property == SortingCriterion.CardId}
 			onclick={switchSort}
-			><ArrowsLeftRightIcon weight="bold" size="1em"></ArrowsLeftRightIcon></button
 		>
+			<ArrowsLeftRightIcon weight="bold" size="1em"></ArrowsLeftRightIcon>
+		</button>
 		<div>
 			<label for="sort2" class="block text-sm font-medium">Then sort by</label>
 			<select class="select" name="sort2" onchange={changeSort} bind:value={selectedSort2}>
@@ -448,8 +450,9 @@
 					<option
 						value={sortOption}
 						disabled={selectedSort1.order.property == sortOption.order.property}
-						>{sortOption.label}</option
 					>
+						{sortOption.label}
+					</option>
 				{/each}
 			</select>
 		</div>

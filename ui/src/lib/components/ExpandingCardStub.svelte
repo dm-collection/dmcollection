@@ -49,9 +49,9 @@
 					/>
 				{/each}
 			</button>
-			<button class="flex flex-row items-center" onclick={onClick}
-				>{card.printings.length} printings <CaretDownIcon></CaretDownIcon></button
-			>
+			<button class="flex flex-row items-center" onclick={onClick}>
+				{card.printings.length} printings <CaretDownIcon></CaretDownIcon>
+			</button>
 		{/if}
 	</div>
 	<div class="flex grow flex-col items-center justify-center">

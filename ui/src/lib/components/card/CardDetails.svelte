@@ -58,8 +58,9 @@
 				{#if printing.rarity}
 					<span
 						class="p-y-1 inline-flex items-center rounded bg-white px-2 text-xs font-medium text-black ring-1 ring-black/10 ring-inset"
-						>{printing.rarity}</span
 					>
+						{printing.rarity}
+					</span>
 				{/if}
 			</div>
 		{/if}

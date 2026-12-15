@@ -136,8 +136,8 @@
 				{#if uploading}
 					<CircleNotchIcon class="animate-spin"></CircleNotchIcon>
 				{/if}
-				Import</button
-			>
+				Import
+			</button>
 		</div>
 	</div>
 </dialog>
@@ -188,12 +188,12 @@
 									class="inline-flex items-center rounded-md border bg-white py-2 pr-3 pl-2 enabled:border-teal-700 enabled:text-teal-700 enabled:hover:bg-teal-700 enabled:hover:text-teal-50 disabled:border-slate-300 disabled:text-slate-300"
 								>
 									<DownloadSimpleIcon size="1.5em" class="mr-2"></DownloadSimpleIcon>
-									Export All</button
-								>
+									Export All
+								</button>
 							</form>
 						</th>
-					</tr></thead
-				>
+					</tr>
+				</thead>
 				<tbody>
 					{#each data.decks as deck (deck.id)}
 						<tr
@@ -204,12 +204,12 @@
 								{deck.name}
 							</td>
 							<td class="tbl-row">{deck.numberOfCards}</td>
-							<td class="tbl-row" class:text-red-700={deck.numberOfCopies > 40}
-								>{deck.numberOfCopies}</td
-							>
-							<td class="tbl-row" title={formatRFC3339(deck.lastModified)}
-								>{formatDistanceToNow(deck.lastModified, { addSuffix: true })}</td
-							>
+							<td class="tbl-row" class:text-red-700={deck.numberOfCopies > 40}>
+								{deck.numberOfCopies}
+							</td>
+							<td class="tbl-row" title={formatRFC3339(deck.lastModified)}>
+								{formatDistanceToNow(deck.lastModified, { addSuffix: true })}
+							</td>
 							<td class="tbl-row">
 								<div class="flex flex-row gap-2">
 									<form
@@ -222,8 +222,8 @@
 											class="inline-flex items-center rounded-md border bg-white py-2 pr-3 pl-2 enabled:border-teal-700 enabled:text-teal-700 enabled:hover:bg-teal-700 enabled:hover:text-teal-50 disabled:border-slate-300 disabled:text-slate-300"
 										>
 											<DownloadSimpleIcon size="1.5em" class="mr-2"></DownloadSimpleIcon>
-											Export</button
-										>
+											Export
+										</button>
 									</form>
 									<button
 										type="button"
