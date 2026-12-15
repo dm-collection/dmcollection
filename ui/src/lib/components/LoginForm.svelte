@@ -69,15 +69,21 @@
 			<div class="mx-auto text-center text-lg text-red-700 md:w-1/3">{error}</div>
 		{/if}
 
-		<button class="btn-primary mx-auto justify-center md:w-1/3" type="button" onclick={handleSubmit}
-			>Sign in</button
+		<button
+			class="btn-primary mx-auto justify-center md:w-1/3"
+			type="button"
+			onclick={handleSubmit}
 		>
+			Sign in
+		</button>
 
 		<p class="self-center">
 			Want to create an account? <a
 				class="cursor-pointer text-inherit text-teal-700 underline visited:text-violet-700 visited:decoration-dashed"
-				href="/register">Register here</a
+				href="/register"
 			>
+				Register here
+			</a>
 		</p>
 	</div>
 </form>

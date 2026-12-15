@@ -14,14 +14,14 @@
 			<h1
 				class="mx-auto text-2xl font-bold [&_rt]:text-xs [&_rt]:font-normal [&_rt]:text-neutral-500"
 			>
-				{#if side.nameRuby}{#each side.nameRuby as segment, i (i)}{#if segment.ruby}<ruby
-								>{segment.text}<rt>{segment.ruby}</rt></ruby
-							>{:else}{segment.text}{/if}{/each}{:else}{side.name}{/if}
+				{#if side.nameRuby}{#each side.nameRuby as segment, i (i)}{#if segment.ruby}<ruby>
+								{segment.text}<rt>{segment.ruby}</rt>
+							</ruby>{:else}{segment.text}{/if}{/each}{:else}{side.name}{/if}
 			</h1>
 			<h2 class="mx-auto text-sm font-light">
-				<span
-					>{#if side.species}{#each side.species as specie, i (specie)}{#if i > 0}/{/if}{specie}{/each}{/if}</span
-				>
+				<span>
+					{#if side.species}{#each side.species as specie, i (specie)}{#if i > 0}/{/if}{specie}{/each}{/if}
+				</span>
 			</h2>
 		</div>
 	{/if}
@@ -39,19 +39,22 @@
 			{#if side.power}
 				<span
 					class="p-y-1 inline-flex items-center rounded bg-neutral-100 px-2 text-xl font-bold text-neutral-700 ring-1 ring-neutral-600/10 ring-inset"
-					>{side.power}</span
 				>
+					{side.power}
+				</span>
 			{/if}
 			{#if side.mana}
 				<span
 					class="p-y-1 inline-flex items-center rounded bg-neutral-100 px-2 text-xs font-medium text-neutral-700 ring-1 ring-neutral-600/10 ring-inset"
-					>{side.mana}</span
 				>
+					{side.mana}
+				</span>
 			{/if}
 			{#if side.illustrator}
 				<span
 					class="p-y-1 inline-flex items-center rounded bg-violet-200 px-2 text-xs font-medium text-violet-700 ring-1 ring-violet-600/10 ring-inset"
-					>{side.illustrator}
+				>
+					{side.illustrator}
 				</span>
 			{/if}
 		</div>

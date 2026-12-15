@@ -45,8 +45,9 @@
 		{:else}
 			<span
 				class="inline-flex h-7.5 w-7.5 items-center justify-center rounded-md bg-slate-50 text-lg font-medium ring-1 ring-slate-300 ring-inset md:h-8.5 md:w-8.5"
-				>{amount}</span
 			>
+				{amount}
+			</span>
 		{/if}
 	</div>
 </div>

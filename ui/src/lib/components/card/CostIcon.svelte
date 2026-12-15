@@ -34,8 +34,10 @@
 		'justify-center',
 		`mana${civs.length}`
 	]}
-	style={makeStyle(civs)}>{cost}</span
+	style={makeStyle(civs)}
 >
+	{cost}
+</span>
 
 <style>
 	.manacircle {

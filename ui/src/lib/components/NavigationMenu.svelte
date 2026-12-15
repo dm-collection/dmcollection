@@ -93,16 +93,16 @@
 		{#if enabled && username}
 			<NavigationMenu.Item class="relative ml-auto pr-2 md:pr-8">
 				<NavigationMenu.Trigger>
-					<span
-						><UserCircleIcon
+					<span>
+						<UserCircleIcon
 							class="inline"
 							size="1.7em"
 							weight="duotone"
 							color="var(--color-teal-700)"
-						></UserCircleIcon><span class="hidden align-middle text-teal-700 sm:ml-2 sm:inline"
-							>{username}</span
-						></span
-					>
+						></UserCircleIcon><span class="hidden align-middle text-teal-700 sm:ml-2 sm:inline">
+							{username}
+						</span>
+					</span>
 				</NavigationMenu.Trigger>
 				<NavigationMenu.Content class="absolute right-0 mt-3 rounded-b-sm bg-white p-3 shadow-sm">
 					<div class="flex flex-col items-center gap-3">

@@ -34,5 +34,6 @@
 
 <span
 	class="inline-flex items-center justify-center rounded-md {bgColor} {textColor} {ringColor} h-8 w-8 text-xs font-medium ring-1 ring-inset"
-	>{civ}</span
 >
+	{civ}
+</span>

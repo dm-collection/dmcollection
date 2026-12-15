@@ -40,8 +40,8 @@
 						<tr>
 							<th class="tbl-header">Description</th>
 							<th class="tbl-header">Link</th>
-						</tr></thead
-					>
+						</tr>
+					</thead>
 					<tbody>
 						{#each examples as card (card.id)}
 							<tr class=" text-left hover:bg-teal-50 active:bg-teal-700 active:text-teal-50">
