@@ -19,7 +19,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -301,11 +300,8 @@ public class DeckService {
   }
 
   private DeckExport forExport(UUID deckId, String title) {
-    record ExportRow(String officialSiteId, String sideName, int sideOrder, int quantity) {}
-
-    var rows =
-        dsl.select(
-                PRINTING.DM_ID, CARD_SIDE.NAME, CARD_SIDE.SIDE_ORDER, DECK_VERSION_ENTRY.QUANTITY)
+    List<DeckCardExport> cardExports =
+        dsl.select(PRINTING.DM_ID, CARD.NAME, DECK_VERSION_ENTRY.QUANTITY)
             .from(DECK_VERSION_ENTRY)
             .join(DECK_VERSION)
             .on(
@@ -315,36 +311,13 @@ public class DeckService {
                     .and(DECK_VERSION.IS_DRAFT.isTrue()))
             .join(PRINTING)
             .on(PRINTING.ID.eq(DECK_VERSION_ENTRY.PRINTING_ID))
-            .join(CARD_SIDE)
-            .on(CARD_SIDE.CARD_ID.eq(PRINTING.CARD_ID))
+            .join(CARD)
+            .on(CARD.ID.eq(PRINTING.CARD_ID))
             .where(DECK_VERSION.DECK_ID.eq(deckId))
-            .orderBy(PRINTING.DM_ID, CARD_SIDE.SIDE_ORDER)
+            .orderBy(PRINTING.DM_ID)
             .fetch(r ->
-                new ExportRow(
-                    r.get(PRINTING.DM_ID),
-                    r.get(CARD_SIDE.NAME),
-                    r.get(CARD_SIDE.SIDE_ORDER),
-                    r.get(DECK_VERSION_ENTRY.QUANTITY)));
-
-    Map<String, List<ExportRow>> byPrinting = new LinkedHashMap<>();
-    for (ExportRow row : rows) {
-      byPrinting.computeIfAbsent(row.officialSiteId(), k -> new ArrayList<>()).add(row);
-    }
-
-    List<DeckCardExport> cardExports =
-        byPrinting.entrySet().stream()
-            .map(entry -> {
-              String officialSiteId = entry.getKey();
-              List<ExportRow> sideRows = entry.getValue();
-              String cardName =
-                  sideRows.stream()
-                      .map(ExportRow::sideName)
-                      .filter(Objects::nonNull)
-                      .collect(Collectors.joining("／"));
-              int quantity = sideRows.getFirst().quantity();
-              return new DeckCardExport(cardName, officialSiteId, quantity);
-            })
-            .toList();
+                new DeckCardExport(
+                    r.get(CARD.NAME), r.get(PRINTING.DM_ID), r.get(DECK_VERSION_ENTRY.QUANTITY)));
 
     int total = cardExports.stream().mapToInt(DeckCardExport::amount).sum();
     return new DeckExport(

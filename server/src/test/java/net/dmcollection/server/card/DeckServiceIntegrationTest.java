@@ -23,6 +23,7 @@ class DeckServiceIntegrationTest extends IntegrationTestBase {
   @Autowired CollectionService collectionService;
 
   private UUID userId;
+  private TestFixtureBuilder fixtures;
 
   private PrintingStub lightCard;
   private PrintingStub rainbowCard;
@@ -33,7 +34,7 @@ class DeckServiceIntegrationTest extends IntegrationTestBase {
   void setup() {
     var user = createUser("testuser");
     userId = user.getId();
-    var fixtures = new TestFixtureBuilder(dsl, cardTypeResolver, user);
+    fixtures = new TestFixtureBuilder(dsl, cardTypeResolver, user);
 
     lightCard = fixtures.testCard("dm01-001").light().cost(6).build();
     rainbowCard =
@@ -178,6 +179,36 @@ class DeckServiceIntegrationTest extends IntegrationTestBase {
     assertThat(importedDeck.get().name()).isEqualTo("Export Deck");
     assertThat(importedDeck.get().numberOfCards()).isEqualTo(2);
     assertThat(importedDeck.get().numberOfCopies()).isEqualTo(10);
+  }
+
+  @Test
+  void exportsCardNamesOfMultiSidedCards() {
+    var threeSidedTwinpact =
+        fixtures
+            .testCard("dm26rp4-SPR002")
+            .twinpact()
+            .withCardName("Cell／Spell")
+            .firstSide(side -> side.withName("Cell"))
+            .secondSide(side -> side.withName("Spell"))
+            .thirdSide(side -> side.withName("Cell"))
+            .build();
+    var twoSided =
+        fixtures
+            .testCard("dmr05-001")
+            .withName("Front")
+            .secondSide(side -> side.withName("Back"))
+            .build();
+    var deckInfo = deckService.createDeck(userId, "Multi-sided");
+    deckService.setCardAmount(userId, deckInfo.id(), threeSidedTwinpact.id(), 2);
+    deckService.setCardAmount(userId, deckInfo.id(), twoSided.id(), 3);
+
+    var export = deckService.exportDeck(userId, deckInfo.id()).orElseThrow();
+
+    assertThat(export.cardCount()).isEqualTo(5);
+    assertThat(export.cards())
+        .containsExactlyInAnyOrder(
+            new DeckCardExport("Cell／Spell", "dm26rp4-SPR002", 2),
+            new DeckCardExport("Front/Back", "dmr05-001", 3));
   }
 
   @Test

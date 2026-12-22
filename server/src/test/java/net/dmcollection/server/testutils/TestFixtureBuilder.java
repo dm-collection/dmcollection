@@ -295,6 +295,11 @@ public class TestFixtureBuilder {
       return this;
     }
 
+    public TestCardBuilder withCardName(String cardName) {
+      this.cardName = cardName;
+      return this;
+    }
+
     public TestCardBuilder withReading(String reading) {
       this.cardSides.getFirst().withReading(reading);
       return this;
