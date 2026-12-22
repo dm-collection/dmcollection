@@ -82,7 +82,6 @@
 		const [, civs, cost] = match;
 		const civLetters = Array.from(new Set(civs.split('')));
 		const parsedCivs: Civ[] = [];
-		let parsedCost = '';
 		civLetters.forEach((letter) => {
 			switch (letter) {
 				case 'c':
@@ -107,21 +106,13 @@
 					throw new Error(`Invalid civ abbreviation "${letter}"`);
 			}
 		});
-		for (const digit of cost) {
-			if (digit !== '0') {
-				parsedCost = parsedCost.concat(digit);
-			}
-		}
-		if (parsedCost.length === 0) {
-			parsedCost = '0';
-		}
 		return {
 			type: 'icon',
 			iconType: 'mana',
 			placeholder: match[0],
 			content: iconContent,
 			civs: parsedCivs,
-			cost: parsedCost
+			cost: String(Number(cost))
 		};
 	}
 </script>
