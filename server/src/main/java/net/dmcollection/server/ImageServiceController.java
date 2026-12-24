@@ -2,8 +2,10 @@ package net.dmcollection.server;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Arrays;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -21,11 +23,26 @@ import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientRequestException;
 import reactor.core.publisher.Mono;
 
+/**
+ * Proxy for image requests from the UI to an image service (thumbor syntax) to ensure only
+ * logged-in users can access the images and only certain operations can be requested.
+ */
 @RestController
 @ConditionalOnBooleanProperty("dmcollection.image-service.enabled")
 public class ImageServiceController {
 
   private final WebClient webClient;
+
+  private static final Pattern IMAGE_FILENAME = Pattern.compile("^[A-Za-z0-9_+-]+\\.(?:jpg|webp)$");
+
+  private static final Map<String, String> VARIANTS =
+      Map.of(
+          "250x0", "250x0/",
+          "650x0", "650x0/",
+          // variant for card images lower in the stack, paints white over everything
+          // but the bottom and right edges to reduce file size
+          "250x0-edges", "250x0/filters:image(f-13xf-17/color:ffffff,0,0)/",
+          "650x0-edges", "650x0/filters:image(f-33xf-45/color:ffffff,0,0)/");
 
   private static final Set<String> FORWARDED_REQUEST_HEADERS =
       Set.of(
@@ -52,11 +69,37 @@ public class ImageServiceController {
 
   @RequestMapping(
       method = {RequestMethod.GET, RequestMethod.HEAD},
-      path = "/image/{*imagePath}")
-  public ResponseEntity<byte[]> image(@PathVariable String imagePath, HttpServletRequest request) {
-    if (imagePath.contains("..")) {
+      path = "/image/{fileName}")
+  public ResponseEntity<byte[]> image(@PathVariable String fileName, HttpServletRequest request) {
+    if (!IMAGE_FILENAME.matcher(fileName).matches()) {
       return ResponseEntity.badRequest().build();
     }
+    return proxy(fileName, request);
+  }
+
+  @RequestMapping(
+      method = {RequestMethod.GET, RequestMethod.HEAD},
+      path = "/image/{variant}/{fileName}")
+  public ResponseEntity<byte[]> image(
+      @PathVariable String variant, @PathVariable String fileName, HttpServletRequest request) {
+    String prefix = VARIANTS.get(variant);
+    if (prefix == null) {
+      return ResponseEntity.notFound().build();
+    }
+    if (!IMAGE_FILENAME.matcher(fileName).matches()) {
+      return ResponseEntity.badRequest().build();
+    }
+    return proxy(prefix + fileName, request);
+  }
+
+  @RequestMapping(
+      method = {RequestMethod.GET, RequestMethod.HEAD},
+      path = "/image/**")
+  public ResponseEntity<byte[]> unknownImagePath() {
+    return ResponseEntity.notFound().build();
+  }
+
+  private ResponseEntity<byte[]> proxy(String imagePath, HttpServletRequest request) {
     HttpMethod method = HttpMethod.valueOf(request.getMethod());
     WebClient.RequestHeadersSpec<?> requestSpec = webClient.method(method).uri(imagePath);
     copyRequestHeaders(request, requestSpec);

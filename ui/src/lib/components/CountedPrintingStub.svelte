@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { imageSrcset, imageUrl } from '$lib/image';
 	import type { PrintingStub } from '$lib/types/card';
 	import type { DeckPrintingStub } from '$lib/types/deck';
 	import AmountButton from './AmountButton.svelte';
@@ -35,8 +36,8 @@
 				width="650"
 				height="908"
 				{sizes}
-				srcset={`/image/250x0/${printing.imageFileNames[0]} 250w, /image/650x0/${printing.imageFileNames[0]} 650w`}
-				src={`/image/${printing.imageFileNames[0]}`}
+				srcset={imageSrcset(printing.imageFileNames[0])}
+				src={imageUrl(printing.imageFileNames[0])}
 				alt="Image showing one side of card {printing.idText}"
 				class="h-auto w-full rounded-md object-cover group-hover:opacity-90"
 			/>
