@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { imageSrcset, imageUrl } from '$lib/image';
 	import type { CardStub } from '$lib/types/card';
 	import type { DeckCardStub } from '$lib/types/deck';
 	import CaretDownIcon from 'phosphor-svelte/lib/CaretDownIcon';
@@ -33,12 +34,6 @@
 			? `z-index: ${level}; transform: scale(${1 - level * 0.01}); transform-origin: top left;`
 			: '';
 	}
-
-	function edgeOnlyUrl(imageName: string, width: number) {
-		const right = Math.round(width * 0.05);
-		const bottom = Math.round(((width * 908) / 650) * 0.05);
-		return `/image/${width}x0/filters:image(f-${right}xf-${bottom}/color:ffffff,0,0)/${imageName}`;
-	}
 </script>
 
 <div
@@ -53,8 +48,8 @@
 					width="650"
 					height="908"
 					{sizes}
-					srcset={`/image/250x0/${imageStack[0]} 250w, /image/650x0/${imageStack[0]} 650w`}
-					src={`/image/${imageStack[0]}`}
+					srcset={imageSrcset(imageStack[0])}
+					src={imageUrl(imageStack[0])}
 					alt={card.name}
 					class={[layerClass, 'group-hover:opacity-90']}
 					style={layerStyle(0)}
@@ -69,8 +64,8 @@
 							width="650"
 							height="908"
 							{sizes}
-							srcset={`${edgeOnlyUrl(imageName, 250)} 250w, ${edgeOnlyUrl(imageName, 650)} 650w`}
-							src={edgeOnlyUrl(imageName, 250)}
+							srcset={imageSrcset(imageName, { edges: true })}
+							src={imageUrl(imageName, '250x0-edges')}
 							alt=""
 							class={layerClass}
 							style={layerStyle(i + 1)}
