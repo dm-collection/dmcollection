@@ -23,6 +23,22 @@
 			.flatMap((p) => (p.imageFileNames.length > 0 ? p.imageFileNames[0] : []))
 			.slice(0, 7)
 	);
+	let topLoaded = $state(false);
+
+	const layerClass = 'col-start-1 row-start-1 h-full w-full rounded-md object-cover';
+
+	function layerStyle(depth: number) {
+		const level = imageStack.length - 1 - depth;
+		return level > 0
+			? `z-index: ${level}; transform: scale(${1 - level * 0.01}); transform-origin: top left;`
+			: '';
+	}
+
+	function edgeOnlyUrl(imageName: string, width: number) {
+		const right = Math.round(width * 0.05);
+		const bottom = Math.round(((width * 908) / 650) * 0.05);
+		return `/image/${width}x0/filters:image(f-${right}xf-${bottom}/color:ffffff,0,0)/${imageName}`;
+	}
 </script>
 
 <div
@@ -31,23 +47,36 @@
 	<div class="flex flex-col items-center">
 		{#if imageStack.length > 0}
 			<button class="grid" onclick={onClick} aria-label="expand">
-				{#each imageStack.toReversed() as imageName, i (imageName)}
-					<img
-						src={`/image/${imageName}`}
-						srcset={`/image/250x0/${imageName} 250w, /image/650x0/${imageName} 650w`}
-						{sizes}
-						alt={card.name}
-						class={[
-							'col-start-1 row-start-1 h-full w-full',
-							'rounded-md',
-							'object-cover',
-							i === imageStack.length - 1 && 'group-hover:opacity-90'
-						]}
-						style={i > 0
-							? `z-index: ${i}; transform: scale(${1 - i * 0.01}); transform-origin: top left;`
-							: ''}
-					/>
-				{/each}
+				<img
+					loading="lazy"
+					decoding="async"
+					width="650"
+					height="908"
+					{sizes}
+					srcset={`/image/250x0/${imageStack[0]} 250w, /image/650x0/${imageStack[0]} 650w`}
+					src={`/image/${imageStack[0]}`}
+					alt={card.name}
+					class={[layerClass, 'group-hover:opacity-90']}
+					style={layerStyle(0)}
+					onload={() => (topLoaded = true)}
+					onerror={() => (topLoaded = true)}
+				/>
+				{#if topLoaded}
+					{#each imageStack.slice(1) as imageName, i (imageName)}
+						<img
+							fetchpriority="low"
+							decoding="async"
+							width="650"
+							height="908"
+							{sizes}
+							srcset={`${edgeOnlyUrl(imageName, 250)} 250w, ${edgeOnlyUrl(imageName, 650)} 650w`}
+							src={edgeOnlyUrl(imageName, 250)}
+							alt=""
+							class={layerClass}
+							style={layerStyle(i + 1)}
+						/>
+					{/each}
+				{/if}
 			</button>
 			<button class="flex flex-row items-center" onclick={onClick}>
 				{card.printings.length} printings <CaretDownIcon></CaretDownIcon>

@@ -30,11 +30,15 @@
 	<a href={`/card/${printing.officialId}`} class="flex flex-col items-center">
 		{#if printing.imageFileNames && printing.imageFileNames?.length > 0}
 			<img
-				src={`/image/${printing.imageFileNames[0]}`}
-				srcset={`/image/250x0/${printing.imageFileNames[0]} 250w, /image/650x0/${printing.imageFileNames[0]} 650w`}
+				loading="lazy"
+				decoding="async"
+				width="650"
+				height="908"
 				{sizes}
+				srcset={`/image/250x0/${printing.imageFileNames[0]} 250w, /image/650x0/${printing.imageFileNames[0]} 650w`}
+				src={`/image/${printing.imageFileNames[0]}`}
 				alt="Image showing one side of card {printing.idText}"
-				class="rounded-md object-cover group-hover:opacity-90"
+				class="h-auto w-full rounded-md object-cover group-hover:opacity-90"
 			/>
 		{/if}
 		<p class="text-base">{printing.idText}</p>
