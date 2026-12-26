@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { imageSrcset, imageUrl } from '$lib/image';
 	import type { CardStub } from '$lib/types/card';
 	import type { DeckCardStub } from '$lib/types/deck';
 	import CaretDownIcon from 'phosphor-svelte/lib/CaretDownIcon';
@@ -23,6 +24,16 @@
 			.flatMap((p) => (p.imageFileNames.length > 0 ? p.imageFileNames[0] : []))
 			.slice(0, 7)
 	);
+	let topLoaded = $state(false);
+
+	const layerClass = 'col-start-1 row-start-1 h-full w-full rounded-md object-cover';
+
+	function layerStyle(depth: number) {
+		const level = imageStack.length - 1 - depth;
+		return level > 0
+			? `z-index: ${level}; transform: scale(${1 - level * 0.01}); transform-origin: top left;`
+			: '';
+	}
 </script>
 
 <div
@@ -31,23 +42,36 @@
 	<div class="flex flex-col items-center">
 		{#if imageStack.length > 0}
 			<button class="grid" onclick={onClick} aria-label="expand">
-				{#each imageStack.toReversed() as imageName, i (imageName)}
-					<img
-						src={`/image/${imageName}`}
-						srcset={`/image/250x0/${imageName} 250w, /image/650x0/${imageName} 650w`}
-						{sizes}
-						alt={card.name}
-						class={[
-							'col-start-1 row-start-1 h-full w-full',
-							'rounded-md',
-							'object-cover',
-							i === imageStack.length - 1 && 'group-hover:opacity-90'
-						]}
-						style={i > 0
-							? `z-index: ${i}; transform: scale(${1 - i * 0.01}); transform-origin: top left;`
-							: ''}
-					/>
-				{/each}
+				<img
+					loading="lazy"
+					decoding="async"
+					width="650"
+					height="908"
+					{sizes}
+					srcset={imageSrcset(imageStack[0])}
+					src={imageUrl(imageStack[0])}
+					alt={card.name}
+					class={[layerClass, 'group-hover:opacity-90']}
+					style={layerStyle(0)}
+					onload={() => (topLoaded = true)}
+					onerror={() => (topLoaded = true)}
+				/>
+				{#if topLoaded}
+					{#each imageStack.slice(1) as imageName, i (imageName)}
+						<img
+							fetchpriority="low"
+							decoding="async"
+							width="650"
+							height="908"
+							{sizes}
+							srcset={imageSrcset(imageName, { edges: true })}
+							src={imageUrl(imageName, '250x0-edges')}
+							alt=""
+							class={layerClass}
+							style={layerStyle(i + 1)}
+						/>
+					{/each}
+				{/if}
 			</button>
 			<button class="flex flex-row items-center" onclick={onClick}>
 				{card.printings.length} printings <CaretDownIcon></CaretDownIcon>

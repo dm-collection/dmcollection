@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { imageSrcset, imageUrl } from '$lib/image';
 	import type { Printing, PrintingSide } from '$lib/types/card';
 	import AmountButton from '../AmountButton.svelte';
 	import SideDetails from './SideDetails.svelte';
@@ -80,8 +81,8 @@
 							img.classList.replace('min-w-[min(400px,100%)]', 'min-w-min');
 						}
 					}}
-					src={`/image/${sides[0].imageFile}`}
-					srcset={`/image/250x0/${sides[0].imageFile} 250w, /image/650x0/${sides[0].imageFile} 650w`}
+					src={imageUrl(sides[0].imageFile)}
+					srcset={imageSrcset(sides[0].imageFile)}
 					alt="Image showing facet #{sides[0].position} of the card {printing.dmId}"
 					class="max-h-screen w-auto max-w-[min(500px,100%)] min-w-[min(400px,100%)] shrink object-scale-down"
 				/>
