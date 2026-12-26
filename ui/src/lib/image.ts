@@ -7,6 +7,9 @@ export function imageUrl(fileName: string, variant?: ImageVariant): string {
 export function imageSrcset(fileName: string, { edges = false } = {}): string {
 	const suffix = edges ? '-edges' : '';
 	return [250, 650]
-		.map((w) => `${imageUrl(fileName, `${w}x0${suffix}` as ImageVariant)} ${w}w`)
+		.map((w) => {
+			const variant = `${w}x0${suffix}` as ImageVariant;
+			return `${imageUrl(fileName, variant)} ${w}w`;
+		})
 		.join(', ');
 }
