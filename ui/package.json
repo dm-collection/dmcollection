@@ -37,7 +37,7 @@
 		"@vitest/browser-playwright": "4.1.12",
 		"@vitest/coverage-v8": "4.1.12",
 		"autoprefixer": "10.7.1",
-		"bits-ui": "2.24.1",
+		"bits-ui": "2.24.3",
 		"date-fns": "4.4.0",
 		"eslint": "10.17.0",
 		"eslint-config-prettier": "10.2.0",
