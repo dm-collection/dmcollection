@@ -5,6 +5,7 @@
 	import TypeTag from './TypeTag.svelte';
 
 	let { side }: { side: PrintingSide } = $props();
+	const flavorVertical = $derived(side.name === '自称辞書');
 </script>
 
 <div class="flex grow flex-col gap-4 rounded-md bg-white p-4 drop-shadow-md">
@@ -31,11 +32,21 @@
 	{#if side.effects}
 		<AbilityText effects={side.effects} class="ml-4" />
 	{/if}
-	{#if side.flavor}
-		<p class="text-base font-light">{side.flavor}</p>
+	{#if side.flavorText}
+		{#if flavorVertical}
+			<p
+				class="mt-auto h-[26em] max-w-full self-center overflow-x-auto font-serif text-xs font-light [text-orientation:upright] [writing-mode:vertical-rl]"
+			>
+				{#each side.flavorText.split(/(?<=。)\s+/) as entry, i (i)}
+					<span class="block pt-[1em] indent-[-1em]">{entry}</span>
+				{/each}
+			</p>
+		{:else}
+			<p class={['mt-auto font-serif text-base font-light']}>{side.flavorText}</p>
+		{/if}
 	{/if}
 	{#if side.power || side.mana || side.illustrator}
-		<div class="mt-auto flex flex-row gap-1">
+		<div class={[!side.flavorText && 'mt-auto', 'flex flex-row gap-1']}>
 			{#if side.power}
 				<span
 					class="p-y-1 inline-flex items-center rounded bg-neutral-100 px-2 text-xl font-bold text-neutral-700 ring-1 ring-neutral-600/10 ring-inset"

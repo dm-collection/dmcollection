@@ -65,7 +65,7 @@ export type PrintingSide = {
 	cost: string | null;
 	civilizations: Array<Civ>;
 	imageFile: string | null;
-	flavor: string | null;
+	flavorText: string | null;
 	type: string | null;
 	species: Array<string> | null;
 	effects: Array<CardEffect> | null;
