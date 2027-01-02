@@ -19,7 +19,7 @@
 			type: 'クリーチャー',
 			species: ['アーマード・ドラゴン'],
 			illustrator: 'Ryoya Yuki',
-			flavor: 'その怒りに触れたために、ひとつの都市が消滅した。',
+			flavorText: 'その怒りに触れたために、ひとつの都市が消滅した。',
 			mana: '1',
 			effects: [
 				{

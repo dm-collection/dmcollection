@@ -72,7 +72,7 @@
 	</div>
 
 	{#each cards as sides (sides[0].position)}
-		<div class="mx-auto flex max-w-fit flex-wrap items-stretch justify-center gap-8">
+		<div class="mx-auto flex w-fit max-w-full flex-wrap items-stretch justify-center gap-8">
 			{#if sides[0]?.imageFile}
 				<img
 					onload={(event) => {
@@ -87,7 +87,7 @@
 					class="max-h-screen w-auto max-w-[min(500px,100%)] min-w-[min(400px,100%)] shrink object-scale-down"
 				/>
 			{/if}
-			<div class="max-w-prose flex-[30ch]">
+			<div class="max-w-prose min-w-0 flex-[30ch]">
 				<div class={['flex', 'h-full', 'flex-col', 'justify-between', 'gap-8']}>
 					{#each sides as side (side.position)}
 						<SideDetails {side} />

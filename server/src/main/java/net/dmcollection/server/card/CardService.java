@@ -60,6 +60,7 @@ public class CardService {
       String type,
       List<String> species,
       List<EffectDto> effects,
+      String flavorText,
       String imageFile) {}
 
   public record EffectDto(String text, int position, List<ChildEffectDto> children) {}
@@ -68,7 +69,7 @@ public class CardService {
 
   private record AbilityRow(String text, int position, int indentLevel) {}
 
-  public Optional<PrintingDto> getCardDto(String dmId) {
+  public Optional<PrintingDto> getPrintingDto(String dmId) {
     // Phase 1: Main printing data
     var printingRecord =
         dsl.select(
@@ -121,6 +122,7 @@ public class CardService {
         boolean powerIsInfinity,
         String powerModifier,
         List<Integer> civilizationIds,
+        String flavorText,
         String imageFilename) {}
 
     List<SideRow> sideRows =
@@ -137,6 +139,7 @@ public class CardService {
                 CARD_SIDE.POWER_IS_INFINITY,
                 CARD_SIDE.POWER_MODIFIER,
                 CARD_SIDE.CIVILIZATION_IDS,
+                PRINTING_SIDE.FLAVOR_TEXT,
                 PRINTING_SIDE.IMAGE_FILENAME)
             .from(PRINTING_SIDE)
             .join(CARD_SIDE)
@@ -157,6 +160,7 @@ public class CardService {
                     r.get(CARD_SIDE.POWER_IS_INFINITY),
                     r.get(CARD_SIDE.POWER_MODIFIER),
                     Arrays.stream(r.get(CARD_SIDE.CIVILIZATION_IDS)).toList(),
+                    r.get(PRINTING_SIDE.FLAVOR_TEXT),
                     r.get(PRINTING_SIDE.IMAGE_FILENAME)));
 
     if (sideRows.isEmpty()) {
@@ -258,6 +262,7 @@ public class CardService {
               typeStr,
               races,
               effects,
+              side.flavorText(),
               side.imageFilename()));
     }
 

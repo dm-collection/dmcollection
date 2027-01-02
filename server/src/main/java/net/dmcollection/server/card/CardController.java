@@ -50,7 +50,7 @@ public class CardController {
 
   @GetMapping("/api/card/{id}")
   ResponseEntity<CardService.PrintingDto> getCard(@PathVariable String id) {
-    var cardDto = cardService.getCardDto(id);
+    var cardDto = cardService.getPrintingDto(id);
     return cardDto.map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
   }
 }
